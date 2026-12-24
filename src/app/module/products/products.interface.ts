@@ -1,0 +1,30 @@
+export interface IProductPayload {
+  categoryId: string;
+  supplierId?: string;
+  name: string;
+  slug: string;
+  description: string;
+  sku: string;
+  priceBdt: string;
+  status?: string;
+}
+
+export interface IProductQuery {
+  page?: string;
+  limit?: string;
+  status?: string;
+  categoryId?: string;
+  sellerId?: string;
+  search?: string;
+}
+
+export interface IProductUpdatePayload {
+  categoryId?: string;
+  supplierId?: string;
+  name?: string;
+  slug?: string;
+  description?: string;
+  sku?: string;
+  priceBdt?: string;
+  status?: string;
+}
