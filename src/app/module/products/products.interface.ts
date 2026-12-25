@@ -4,6 +4,8 @@ export interface IProductPayload {
   name: string;
   slug: string;
   description: string;
+  imageUrl?: string;
+  imagePublicId?: string;
   sku: string;
   priceBdt: string;
   status?: string;
@@ -24,6 +26,8 @@ export interface IProductUpdatePayload {
   name?: string;
   slug?: string;
   description?: string;
+  imageUrl?: string;
+  imagePublicId?: string;
   sku?: string;
   priceBdt?: string;
   status?: string;

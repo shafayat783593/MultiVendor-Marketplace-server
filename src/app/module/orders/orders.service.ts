@@ -137,8 +137,8 @@ const createOrder = async (customerId: string, payload: IOrderPayload) => {
         if (!inventory) {
           throw new AppError(400, `Inventory not found for product ${item.product.name}`);
         }
-        if (inventory.physicalQuantity < item.quantity) {
-          throw new AppError(400, `Insufficient stock for ${item.product.name}`);
+        if (item.product.status !== "ACTIVE" || item.product.seller.status !== "APPROVED") {
+          throw new AppError(400, `${item.product.name} is no longer available`);
         }
 
         // Server-side price snapshot: read price from DB, never trust client-supplied price
@@ -147,10 +147,17 @@ const createOrder = async (customerId: string, payload: IOrderPayload) => {
         sellerSubtotal += lineTotal;
 
         // Reserve stock
-        await tx.inventory.update({
+        // the update locks the row, so concurrent checkouts cannot oversell
+        const reserved = await tx.inventory.update({
           where: { productId: item.productId },
           data: { reservedQuantity: { increment: item.quantity } },
+        }).catch(() => {
+          // the database check constraint rejects overselling
+          throw new AppError(400, `Insufficient stock for ${item.product.name}`);
         });
+        if (reserved.reservedQuantity > reserved.physicalQuantity) {
+          throw new AppError(400, `Insufficient stock for ${item.product.name}`);
+        }
 
         await tx.stockMovement.create({
           data: {
@@ -231,7 +238,7 @@ const cancelOrder = async (id: string, customerId: string) => {
 
   if (!order) throw new AppError(404, "Order not found");
   if (order.customerId !== customerId) throw new AppError(403, "Not authorized");
-  if (order.status !== "PENDING") throw new AppError(400, "Only pending orders can be cancelled");
+  if (order.status !== "PENDING" || order.sellerOrders.some((s) => !["PENDING", "CONFIRMED"].includes(s.status))) throw new AppError(400, "Only pending orders can be cancelled");
 
   return prisma.$transaction(async (tx: Prisma.TransactionClient) => {
     for (const sellerOrder of order.sellerOrders) {

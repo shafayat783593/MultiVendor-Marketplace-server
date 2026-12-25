@@ -3,13 +3,15 @@ import { AppError } from "../../utils/AppError.js";
 import { prisma } from "../../lib/prisma.js";
 import type { IShipmentPayload, IShipmentStatusUpdate, IShipmentQuery } from "./shipments.interface.js";
 
-const listShipments = async (query: IShipmentQuery) => {
+const listShipments = async (query: IShipmentQuery, userId: string, role: string) => {
   const page = parseInt(query.page || "1", 10);
   const limit = parseInt(query.limit || "20", 10);
   const skip = (page - 1) * limit;
 
   const where: any = {};
   if (query.status) where.status = query.status;
+  if (role === "VENDOR") where.sellerOrder = { seller: { userId } };
+  else if (role === "CUSTOMER") where.sellerOrder = { order: { customerId: userId } };
 
   const [shipments, total] = await prisma.$transaction([
     prisma.shipment.findMany({

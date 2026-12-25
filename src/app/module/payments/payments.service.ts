@@ -114,7 +114,7 @@ const expirePendingOnlinePayments = async () => {
     where: {
       method: PaymentMethod.ONLINE_GATEWAY,
       status: PaymentStatus.PENDING,
-      expiredAt: { lt: cutoff },
+      createdAt: { lt: cutoff },
     },
     include: { order: true },
   });

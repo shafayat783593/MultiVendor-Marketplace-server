@@ -1,6 +1,5 @@
 generator client {
   provider = "prisma-client-js"
-  output = "../src/generated/prisma"
 }
 
 datasource db {
@@ -104,6 +103,7 @@ enum ReturnStatus {
 // ============================================================================
 
 model User {
+  reviews Review[]
   id           String     @id @default(cuid())
   email        String     @unique
   passwordHash String
@@ -190,6 +190,10 @@ model Category {
 }
 
 model Product {
+  imageUrl      String?
+  imagePublicId String?
+  reviews Review[]
+  reviewSummary ReviewSummary?
   id          String        @id @default(cuid())
   sellerId    String
   categoryId  String
@@ -462,4 +466,22 @@ model AuditLog {
 
   @@index([entityType, entityId])
   @@index([actorId, createdAt])
+}
+model Review {
+  id        String   @id @default(cuid())
+  productId String
+  userId    String
+  rating    Int
+  content   String
+  createdAt DateTime @default(now())
+  product   Product  @relation(fields: [productId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@unique([productId, userId])
+}
+
+model ReviewSummary {
+  productId String  @id
+  content   String
+  product   Product @relation(fields: [productId], references: [id])
 }

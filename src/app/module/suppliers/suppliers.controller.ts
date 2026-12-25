@@ -9,7 +9,7 @@ const listSuppliers = catchAsync(async (req: Request, res: Response) => {
   const user = req.user!;
   const result = await SupplierService.listSuppliers(
     req.query as unknown as ISupplierQuery,
-    user.userId,
+    user.sellerId!,
   );
   sendResponse(res, {
     success: true,
@@ -21,7 +21,7 @@ const listSuppliers = catchAsync(async (req: Request, res: Response) => {
 
 const getSupplierById = catchAsync(async (req: Request, res: Response) => {
   const user = req.user!;
-  const result = await SupplierService.getSupplierById(req.params.id as string, user.userId);
+  const result = await SupplierService.getSupplierById(req.params.id as string, user.sellerId!);
   sendResponse(res, {
     success: true,
     statusCode: httpStatus.OK,
@@ -32,7 +32,7 @@ const getSupplierById = catchAsync(async (req: Request, res: Response) => {
 
 const createSupplier = catchAsync(async (req: Request, res: Response) => {
   const user = req.user!;
-  const result = await SupplierService.createSupplier(user.userId, req.body as ISupplierPayload);
+  const result = await SupplierService.createSupplier(user.sellerId!, req.body as ISupplierPayload);
   sendResponse(res, {
     success: true,
     statusCode: httpStatus.CREATED,
@@ -45,7 +45,7 @@ const updateSupplier = catchAsync(async (req: Request, res: Response) => {
   const user = req.user!;
   const result = await SupplierService.updateSupplier(
     req.params.id as string,
-    user.userId,
+    user.sellerId!,
     req.body as ISupplierPayload,
   );
   sendResponse(res, {
@@ -60,7 +60,7 @@ const updateSupplierStatus = catchAsync(async (req: Request, res: Response) => {
   const user = req.user!;
   const result = await SupplierService.updateSupplierStatus(
     req.params.id as string,
-    user.userId,
+    user.sellerId!,
     req.body as ISupplierStatusUpdatePayload,
   );
   sendResponse(res, {

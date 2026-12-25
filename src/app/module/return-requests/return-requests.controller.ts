@@ -40,7 +40,7 @@ const updateReturnRequestStatus = catchAsync(async (req: Request, res: Response)
     req.params.id as string,
     req.body as IReturnRequestStatusUpdate,
     user.userId,
-    user.role === "VENDOR" ? user.userId : undefined,
+    user.role === "VENDOR" ? user.sellerId : undefined,
   );
   sendResponse(res, {
     success: true,
