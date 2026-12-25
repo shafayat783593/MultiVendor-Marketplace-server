@@ -26,7 +26,8 @@ const listReturnRequests = async (query: IReturnRequestQuery, userId?: string, u
   if (query.status) where.status = query.status;
 
   if (userRole && userRole !== "ADMIN" && userRole !== "SUPER_ADMIN") {
-    where.customerId = userId;
+    if (userRole === "VENDOR") where.sellerOrder = { seller: { userId } };
+    else where.customerId = userId;
   }
 
   const [requests, total] = await prisma.$transaction([
@@ -62,6 +63,9 @@ const createReturnRequest = async (customerId: string, payload: IReturnRequestPa
     throw new AppError(403, "Not authorized to return this item");
   }
 
+  if (orderItem.sellerOrderId !== payload.sellerOrderId || payload.quantity > orderItem.quantity) {
+    throw new AppError(400, "Invalid item or quantity");
+  }
   const existing = await prisma.returnRequest.findFirst({
     where: { orderItemId: payload.orderItemId },
   });

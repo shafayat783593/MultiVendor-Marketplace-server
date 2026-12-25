@@ -18,7 +18,7 @@ export interface RequestUser {
 declare global {
   namespace Express {
     interface Request {
-      user?: RequestUser;
+      user?: RequestUser & { sellerId?: string | undefined };
     }
   }
 }
@@ -62,7 +62,18 @@ export const auth = (...requiredRoles: Role[]) => {
       throw new AppError(httpStatus.FORBIDDEN, "Your account has been suspended. Please contact support.");
     }
 
+    let sellerId: string | undefined;
+    if (role === "VENDOR") {
+      const seller = await prisma.sellerProfile.findUnique({ where: { userId: userId as string } });
+      // BR-02: only approved sellers may change data
+      if (req.method !== "GET" && seller?.status !== "APPROVED") {
+        throw new AppError(httpStatus.FORBIDDEN, "Your seller account is not approved.");
+      }
+      sellerId = seller?.id ?? "none";
+    }
+
     req.user = {
+      sellerId,
       email,
       name,
       userId,

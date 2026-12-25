@@ -43,4 +43,12 @@ export default {
   max_file_size: process.env.MAX_FILE_SIZE ? parseInt(process.env.MAX_FILE_SIZE, 10) : 5242880,
   upload_dir: process.env.UPLOAD_DIR || "./uploads",
   log_level: process.env.LOG_LEVEL || "debug",
+  // OpenRouter
+openrouter_api_key: process.env.OPENROUTER_API_KEY,
+
+openrouter_base_url:process.env.OPENROUTER_BASE_URL,
+
+openrouter_chat_model:process.env.OPENROUTER_CHAT_MODEL,
+
+openrouter_embedding_model:process.env.OPENROUTER_EMBEDDING_MODEL,
 };

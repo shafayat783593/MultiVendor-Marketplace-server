@@ -8,7 +8,7 @@ import type { IAnalyticsQuery } from "./analytics.interface.js";
 const getSellerAnalytics = catchAsync(async (req: Request, res: Response) => {
   const user = req.user!;
   const result = await AnalyticsService.getSellerAnalytics(
-    user.userId,
+    user.sellerId!,
     req.query as unknown as IAnalyticsQuery,
   );
   sendResponse(res, {

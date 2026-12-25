@@ -1,3 +1,4 @@
+import { v2 as cloudinary } from "cloudinary";
 import { ProductStatus } from "@prisma/client";
 import { AppError } from "../../utils/AppError.js";
 import { prisma } from "../../lib/prisma.js";
@@ -21,6 +22,10 @@ const listProducts = async (query: IProductQuery, userId?: string, userRole?: st
 
   if (userRole && userRole !== "ADMIN" && userRole !== "SUPER_ADMIN") {
     where.sellerId = userId;
+  }
+  if (!userRole) {
+    where.status = "ACTIVE";
+    where.seller = { status: "APPROVED" };
   }
 
   const [products, total] = await prisma.$transaction([
@@ -57,7 +62,10 @@ const createProduct = async (sellerId: string, payload: IProductPayload) => {
 
   return prisma.product.create({
     data: {
+      inventory: { create: { physicalQuantity: 0 } },
       sellerId,
+      imageUrl: payload.imageUrl ?? null,
+      imagePublicId: payload.imagePublicId ?? null,
       categoryId: payload.categoryId,
       supplierId: payload.supplierId || null,
       name: payload.name,
@@ -88,7 +96,16 @@ const updateProduct = async (id: string, sellerId: string, userRole: string, pay
   if (payload.priceBdt !== undefined) updateData.priceBdt = payload.priceBdt;
   if (payload.status !== undefined) updateData.status = payload.status;
 
-  return prisma.product.update({ where: { id }, data: updateData });
+  if (payload.imageUrl !== undefined) updateData.imageUrl = payload.imageUrl;
+  if (payload.imagePublicId !== undefined) updateData.imagePublicId = payload.imagePublicId;
+
+  const updated = await prisma.product.update({ where: { id }, data: updateData });
+  // remove the replaced file from Cloudinary; a failed delete never blocks the update
+  if (product.imagePublicId && payload.imagePublicId && payload.imagePublicId !== product.imagePublicId) {
+    cloudinary.config({ cloud_name: process.env.CLOUDINARY_CLOUD_NAME ?? "", api_key: process.env.CLOUDINARY_API_KEY ?? "", api_secret: process.env.CLOUDINARY_API_SECRET ?? "" });
+    await cloudinary.uploader.destroy(product.imagePublicId).catch(() => null);
+  }
+  return updated;
 };
 
 const deleteProduct = async (id: string, sellerId: string, userRole: string) => {

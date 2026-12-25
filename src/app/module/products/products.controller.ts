@@ -9,7 +9,7 @@ const listProducts = catchAsync(async (req: Request, res: Response) => {
   const user = req.user;
   const result = await ProductService.listProducts(
     req.query as unknown as IProductQuery,
-    user?.userId,
+    user?.sellerId,
     user?.role,
   );
   sendResponse(res, {
@@ -32,7 +32,7 @@ const getProductById = catchAsync(async (req: Request, res: Response) => {
 
 const createProduct = catchAsync(async (req: Request, res: Response) => {
   const user = req.user!;
-  const result = await ProductService.createProduct(user.userId, req.body as IProductPayload);
+  const result = await ProductService.createProduct(user.sellerId!, req.body as IProductPayload);
   sendResponse(res, {
     success: true,
     statusCode: httpStatus.CREATED,
@@ -45,7 +45,7 @@ const updateProduct = catchAsync(async (req: Request, res: Response) => {
   const user = req.user!;
   const result = await ProductService.updateProduct(
     req.params.id as string,
-    user.userId,
+    user.sellerId!,
     user.role,
     req.body as IProductUpdatePayload,
   );
@@ -59,7 +59,7 @@ const updateProduct = catchAsync(async (req: Request, res: Response) => {
 
 const deleteProduct = catchAsync(async (req: Request, res: Response) => {
   const user = req.user!;
-  await ProductService.deleteProduct(req.params.id as string, user.userId, user.role);
+  await ProductService.deleteProduct(req.params.id as string, user.sellerId!, user.role);
   sendResponse(res, {
     success: true,
     statusCode: httpStatus.OK,

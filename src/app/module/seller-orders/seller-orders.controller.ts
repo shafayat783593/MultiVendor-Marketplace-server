@@ -9,7 +9,7 @@ const listSellerOrders = catchAsync(async (req: Request, res: Response) => {
   const user = req.user!;
   const result = await SellerOrderService.listSellerOrders(
     req.query as unknown as ISellerOrderQuery,
-    user.userId,
+    user.sellerId!,
   );
   sendResponse(res, {
     success: true,
@@ -21,7 +21,7 @@ const listSellerOrders = catchAsync(async (req: Request, res: Response) => {
 
 const getSellerOrderById = catchAsync(async (req: Request, res: Response) => {
   const user = req.user!;
-  const result = await SellerOrderService.getSellerOrderById(req.params.id as string, user.userId);
+  const result = await SellerOrderService.getSellerOrderById(req.params.id as string, user.sellerId!);
   sendResponse(res, {
     success: true,
     statusCode: httpStatus.OK,
@@ -34,7 +34,7 @@ const updateSellerOrderStatus = catchAsync(async (req: Request, res: Response) =
   const user = req.user!;
   const result = await SellerOrderService.updateSellerOrderStatus(
     req.params.id as string,
-    user.userId,
+    user.sellerId!,
     req.body as ISellerOrderStatusUpdate,
     user.userId,
   );
