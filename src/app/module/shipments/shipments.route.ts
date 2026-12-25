@@ -1,3 +1,4 @@
+import { owns } from "../../middleware/owns.js";
 import { Router } from "express";
 import { ShipmentController } from "./shipments.controller.js";
 import { auth } from "../../middleware/auth.js";
@@ -8,7 +9,7 @@ import { Role } from "@prisma/client";
 const router = Router();
 
 router.get("/", auth(), validateRequest(ShipmentValidation.shipmentQueryZodSchema), ShipmentController.listShipments);
-router.post("/", auth(Role.VENDOR), validateRequest(ShipmentValidation.shipmentZodSchema), ShipmentController.createShipment);
-router.patch("/:id/status", auth(Role.VENDOR), validateRequest(ShipmentValidation.shipmentStatusZodSchema), ShipmentController.updateShipmentStatus);
+router.post("/", auth(Role.VENDOR), validateRequest(ShipmentValidation.shipmentZodSchema), owns("newShipment"), ShipmentController.createShipment);
+router.patch("/:id/status", auth(Role.VENDOR), validateRequest(ShipmentValidation.shipmentStatusZodSchema), owns("shipment"), ShipmentController.updateShipmentStatus);
 
 export const ShipmentRoutes = router;

@@ -1,3 +1,8 @@
+import { UploadRoutes } from "./app/module/upload/upload.route.js";
+import { AiRoutes } from "./app/module/ai/ai.route.js";
+import { StorefrontRoutes } from "./app/module/storefront/storefront.route.js";
+import { GatewayRoutes } from "./app/module/payments/sslcommerz.js";
+import { UserRoutes } from "./app/module/users/users.route.js";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express, { type Application, type Request, type Response } from "express";
@@ -78,6 +83,11 @@ app.use(`/api/${config.api_version}/webhook-events`, WebhookEventRoutes);
 app.use(`/api/${config.api_version}/audit-logs`, AuditLogRoutes);
 app.use(`/api/${config.api_version}/analytics`, AnalyticsRoutes);
 
+app.use(`/api/${config.api_version}/gateway`, GatewayRoutes);
+app.use(`/api/${config.api_version}/users`, UserRoutes);
+app.use(`/api/${config.api_version}/storefront`, StorefrontRoutes);
+app.use(`/api/${config.api_version}/ai`, AiRoutes);
+app.use(`/api/${config.api_version}/uploads`, UploadRoutes);
 app.use(notFound);
 app.use(globalErrorHandler);
 

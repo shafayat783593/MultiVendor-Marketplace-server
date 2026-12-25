@@ -1,3 +1,4 @@
+import { PaymentService } from "./app/module/payments/payments.service.js";
 import app from "./app.js";
 import config from "./app/config/index.js";
 import { prisma } from "./app/lib/prisma.js";
@@ -12,6 +13,8 @@ const main = async () => {
 
     await getRedisClient().connect();
     console.log("Redis connected successfully.");
+
+    setInterval(() => void PaymentService.expirePendingOnlinePayments().catch(console.error), 60_000);
 
     app.listen(PORT, () => {
       console.log(`Server is running on port ${PORT}`);

@@ -11,7 +11,7 @@ const listInventory = async (query: IInventoryQuery, userId?: string, userRole?:
   if (query.productId) where.productId = query.productId;
 
   if (userRole && userRole !== "ADMIN" && userRole !== "SUPER_ADMIN" && userId) {
-    where.product = { sellerId: userId };
+    where.product = { seller: { userId } };
   }
 
   const [items, total] = await prisma.$transaction([
@@ -19,7 +19,7 @@ const listInventory = async (query: IInventoryQuery, userId?: string, userRole?:
       where,
       skip,
       take: limit,
-      include: { product: true },
+      include: { product: { include: { seller: true } } },
       orderBy: { updatedAt: "desc" },
     }),
     prisma.inventory.count({ where }),
@@ -34,12 +34,12 @@ const listInventory = async (query: IInventoryQuery, userId?: string, userRole?:
 const getInventoryByProduct = async (productId: string, userId?: string, userRole?: string) => {
   const inventory = await prisma.inventory.findUnique({
     where: { productId },
-    include: { product: true },
+    include: { product: { include: { seller: true } } },
   });
   if (!inventory) throw new AppError(404, "Inventory not found for this product");
 
   if (userRole && userRole !== "ADMIN" && userRole !== "SUPER_ADMIN" && userId) {
-    if (inventory.product.sellerId !== userId) {
+    if (inventory.product.seller.userId !== userId) {
       throw new AppError(403, "Not authorized to view this inventory");
     }
   }
@@ -55,12 +55,12 @@ const updateInventory = async (
 ) => {
   const inventory = await prisma.inventory.findUnique({
     where: { id },
-    include: { product: true },
+    include: { product: { include: { seller: true } } },
   });
   if (!inventory) throw new AppError(404, "Inventory not found");
 
   if (userRole && userRole !== "ADMIN" && userRole !== "SUPER_ADMIN" && userId) {
-    if (inventory.product.sellerId !== userId) {
+    if (inventory.product.seller.userId !== userId) {
       throw new AppError(403, "Not authorized to update this inventory");
     }
   }
@@ -74,7 +74,7 @@ const updateInventory = async (
   return prisma.inventory.update({
     where: { id },
     data: payload,
-    include: { product: true },
+    include: { product: { include: { seller: true } } },
   });
 };
 
@@ -86,12 +86,12 @@ const adjustStock = async (
 ) => {
   const inventory = await prisma.inventory.findUnique({
     where: { id },
-    include: { product: true },
+    include: { product: { include: { seller: true } } },
   });
   if (!inventory) throw new AppError(404, "Inventory not found");
 
   if (userRole && userRole !== "ADMIN" && userRole !== "SUPER_ADMIN" && userId) {
-    if (inventory.product.sellerId !== userId) {
+    if (inventory.product.seller.userId !== userId) {
       throw new AppError(403, "Not authorized to adjust this inventory");
     }
   }
@@ -102,10 +102,13 @@ const adjustStock = async (
     throw new AppError(400, "Physical quantity cannot be less than reserved quantity");
   }
 
+  await prisma.stockMovement.create({
+    data: { productId: inventory.productId, actorId: userId ?? null, type: delta > 0 ? "MANUAL_ADD" : "MANUAL_DEDUCT", quantityDelta: delta, reason: "Manual adjustment" },
+  });
   return prisma.inventory.update({
     where: { id },
     data: { physicalQuantity: newPhysical },
-    include: { product: true },
+    include: { product: { include: { seller: true } } },
   });
 };
 
