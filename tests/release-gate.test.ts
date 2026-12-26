@@ -35,7 +35,7 @@ describe.skipIf(!api)("release gate", () => {
     for (const name of ["sellera", "sellerb"]) {
       const email = await register(name);
       const applicant = await login(email);
-      const profile = await ok(applicant, "POST", "/sellers/apply", { businessName: name, phone: "01712345678", email, address: "Dhaka road 1" });
+      const profile = await ok(applicant, "POST", "/sellers/apply", { businessName: name, ownerName: name, businessType: "INDIVIDUAL", description: "Test shop selling accessories and audio gear.", phone: "01712345678", email, address: "Dhaka road 1", district: "Dhaka", postalCode: "1212", nidNumber: "1234567890", tradeLicenseNo: "TL-1", productCategories: ["Audio"], yearsInBusiness: 1 });
       await ok(admin, "PATCH", `/sellers/${profile.id}/status`, { status: "APPROVED" });
       const cookie = await login(email);
       const product = await ok(cookie, "POST", "/products", { name: `${name} item`, slug: `${name}-${run}`, sku: `${name}-${run}`, priceBdt: "100", description: "A test product for sale", categoryId: category.id, status: "ACTIVE" });

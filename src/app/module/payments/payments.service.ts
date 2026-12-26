@@ -103,78 +103,40 @@ const getPaymentByOrder = async (orderId: string, userId?: string, userRole?: st
 };
 
 /**
- * Release pending ONLINE_GATEWAY reservations older than 30 minutes.
- * COD payments are never expired (they don't have a gateway timeout).
- * This should be called periodically (e.g., via cron or a worker).
+ * Releases stock held by unpaid online orders once the payment window closes.
+ * Works from the order, so an order that never reached the gateway is released too,
+ * and a retry does not get cancelled by an older attempt.
  */
 const expirePendingOnlinePayments = async () => {
   const cutoff = new Date(Date.now() - PAYMENT_EXPIRY.ONLINE_MINUTES * 60 * 1000);
-
-  const expiredPayments = await prisma.payment.findMany({
-    where: {
-      method: PaymentMethod.ONLINE_GATEWAY,
-      status: PaymentStatus.PENDING,
-      createdAt: { lt: cutoff },
-    },
-    include: { order: true },
+  const orders = await prisma.order.findMany({
+    where: { paymentMethod: PaymentMethod.ONLINE_GATEWAY, status: OrderStatus.PENDING, paymentStatus: { not: PaymentStatus.PAID }, createdAt: { lt: cutoff } },
+    include: { sellerOrders: { where: { status: { not: "CANCELLED" } }, include: { items: true } } },
   });
 
-  const results = [];
-  for (const payment of expiredPayments) {
-    // Mark payment as expired
-    await prisma.payment.update({
-      where: { id: payment.id },
-      data: { status: PaymentStatus.EXPIRED, expiredAt: new Date() },
-    });
-
-    // If order is still PENDING, release reserved stock and cancel
-    const order = payment.order;
-    if (order && order.status === OrderStatus.PENDING && order.paymentStatus === PaymentStatus.PENDING) {
-      await prisma.order.update({
-        where: { id: order.id },
-        data: {
-          status: OrderStatus.EXPIRED,
-          paymentStatus: PaymentStatus.EXPIRED,
-        },
+  const expiredOrderIds: string[] = [];
+  for (const order of orders) {
+    await prisma.$transaction(async (tx) => {
+      const claimed = await tx.order.updateMany({
+        where: { id: order.id, status: OrderStatus.PENDING, paymentStatus: { not: PaymentStatus.PAID } },
+        data: { status: OrderStatus.EXPIRED, paymentStatus: PaymentStatus.EXPIRED },
       });
-
-      // Release reserved stock for all seller orders
-      const sellerOrders = await prisma.sellerOrder.findMany({
-        where: { orderId: order.id },
-        include: { items: { include: { product: true } } },
-      });
-
-      for (const sellerOrder of sellerOrders) {
+      if (!claimed.count) return;
+      await tx.payment.updateMany({ where: { orderId: order.id, status: PaymentStatus.PENDING }, data: { status: PaymentStatus.EXPIRED, expiredAt: new Date() } });
+      for (const sellerOrder of order.sellerOrders) {
         for (const item of sellerOrder.items) {
-          await prisma.inventory.update({
-            where: { productId: item.productId },
-            data: { reservedQuantity: { decrement: item.quantity } },
-          });
-
-          await prisma.stockMovement.create({
-            data: {
-              productId: item.productId,
-              actorId: order.customerId,
-              type: "ORDER_RELEASE",
-              quantityDelta: item.quantity,
-              reason: `Payment expired: order ${order.id}`,
-              referenceType: "Order",
-              referenceId: order.id,
-            },
+          await tx.inventory.update({ where: { productId: item.productId }, data: { reservedQuantity: { decrement: item.quantity } } });
+          await tx.stockMovement.create({
+            data: { productId: item.productId, actorId: order.customerId, type: "ORDER_RELEASE", quantityDelta: item.quantity, reason: `Payment expired: order ${order.id}`, referenceType: "Order", referenceId: order.id },
           });
         }
-
-        await prisma.sellerOrder.update({
-          where: { id: sellerOrder.id },
-          data: { status: "CANCELLED" },
-        });
+        await tx.sellerOrder.update({ where: { id: sellerOrder.id }, data: { status: "CANCELLED" } });
       }
-    }
-
-    results.push(payment.id);
+      expiredOrderIds.push(order.id);
+    });
   }
 
-  return { expiredCount: results.length, expiredPaymentIds: results };
+  return { expiredCount: expiredOrderIds.length, expiredOrderIds };
 };
 
 export const PaymentService = {

@@ -6,6 +6,7 @@ import config from "../config/index.js";
 
 const connectionString = config.database_url;
 const adapter = new PrismaPg(new Pool({ connectionString }));
-const prisma = new PrismaClient({ adapter });
+// password hashes never leave the database unless a query asks for them (login)
+const prisma = new PrismaClient({ adapter, omit: { user: { passwordHash: true } } });
 
 export { prisma };

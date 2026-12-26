@@ -16,16 +16,7 @@ export const loginZodSchema = z.object({
   password: z.string().min(1, "Password is required"),
 });
 
-export const sellerApplyZodSchema = z.object({
-  businessName: z.string().min(2, "Business name is required"),
-  tradeLicenseNo: z.string().optional(),
-  phone: bdPhone,
-  email: z.string().email("Invalid email"),
-  address: z.string().min(5, "Address is required"),
-});
-
 export const AuthValidation = {
   registerZodSchema,
   loginZodSchema,
-  sellerApplyZodSchema,
 };
