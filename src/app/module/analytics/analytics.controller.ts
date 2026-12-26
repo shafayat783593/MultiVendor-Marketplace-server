@@ -20,9 +20,7 @@ const getSellerAnalytics = catchAsync(async (req: Request, res: Response) => {
 });
 
 const getAdminAnalytics = catchAsync(async (req: Request, res: Response) => {
-  const result = await AnalyticsService.getAdminAnalytics(
-    req.query as unknown as IAnalyticsQuery,
-  );
+  const result = await AnalyticsService.getAdminAnalytics(req.query as unknown as IAnalyticsQuery);
   sendResponse(res, {
     success: true,
     statusCode: httpStatus.OK,

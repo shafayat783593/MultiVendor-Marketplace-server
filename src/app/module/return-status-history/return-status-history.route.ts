@@ -7,6 +7,11 @@ import { ReturnStatusHistoryValidation } from "./return-status-history.validatio
 
 const router = Router();
 
-router.get("/", auth(Role.ADMIN, Role.SUPER_ADMIN), validateRequest(ReturnStatusHistoryValidation.returnStatusHistoryQueryZodSchema), ReturnStatusHistoryController.listReturnStatusHistory);
+router.get(
+  "/",
+  auth(Role.ADMIN, Role.SUPER_ADMIN),
+  validateRequest(ReturnStatusHistoryValidation.returnStatusHistoryQueryZodSchema),
+  ReturnStatusHistoryController.listReturnStatusHistory,
+);
 
 export const ReturnStatusHistoryRoutes = router;

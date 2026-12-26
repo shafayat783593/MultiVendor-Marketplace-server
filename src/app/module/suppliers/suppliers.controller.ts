@@ -3,7 +3,11 @@ import { catchAsync } from "../../utils/catchAsync.js";
 import { SupplierService } from "./suppliers.service.js";
 import { sendResponse } from "../../utils/sendResponse.js";
 import httpStatus from "http-status";
-import type { ISupplierPayload, ISupplierStatusUpdatePayload, ISupplierQuery } from "./suppliers.interface.js";
+import type {
+  ISupplierPayload,
+  ISupplierStatusUpdatePayload,
+  ISupplierQuery,
+} from "./suppliers.interface.js";
 
 const listSuppliers = catchAsync(async (req: Request, res: Response) => {
   const user = req.user!;

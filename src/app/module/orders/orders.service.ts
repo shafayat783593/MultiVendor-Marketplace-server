@@ -2,7 +2,7 @@ import { Prisma } from "@prisma/client";
 import { OrderStatus, PaymentStatus, PaymentMethod } from "@prisma/client";
 import { AppError } from "../../utils/AppError.js";
 import { prisma } from "../../lib/prisma.js";
-import { SHIPPING } from "../../config/constants.js";
+import { deliveryFeeFor } from "../../config/constants.js";
 import type { IOrderPayload, IOrderQuery } from "./orders.interface.js";
 
 const generateOrderNumber = () => {
@@ -14,9 +14,7 @@ const generateOrderNumber = () => {
 // Helper to convert Prisma Decimal to string safely
 const decimalToString = (val: any): string => {
   if (val === null || val === undefined) return "0";
-  return typeof val === "object" && val.toString !== undefined
-    ? val.toString()
-    : String(val);
+  return typeof val === "object" && val.toString !== undefined ? val.toString() : String(val);
 };
 
 const listOrders = async (query: IOrderQuery, userId?: string, userRole?: string) => {
@@ -73,7 +71,12 @@ const getOrderById = async (id: string, userId?: string, userRole?: string) => {
 
   if (!order) throw new AppError(404, "Order not found");
 
-  if (userRole && userRole !== "ADMIN" && userRole !== "SUPER_ADMIN" && order.customerId !== userId) {
+  if (
+    userRole &&
+    userRole !== "ADMIN" &&
+    userRole !== "SUPER_ADMIN" &&
+    order.customerId !== userId
+  ) {
     throw new AppError(403, "You can only view your own orders");
   }
 
@@ -81,22 +84,34 @@ const getOrderById = async (id: string, userId?: string, userRole?: string) => {
 };
 
 const createOrder = async (customerId: string, payload: IOrderPayload) => {
-  const cart = await prisma.cart.findUnique({
-    where: { userId: customerId },
-    include: {
-      items: {
-        include: { product: { include: { inventory: true, seller: true } } },
-      },
-    },
-  });
+  // "Buy now" orders only the product that was sent. A normal checkout orders the cart.
+  const isBuyNow = Boolean(payload.items?.length);
+  const cart = isBuyNow
+    ? null
+    : await prisma.cart.findUnique({
+        where: { userId: customerId },
+        include: { items: true },
+      });
+  const requested = payload.items ?? cart?.items ?? [];
 
-  if (!cart || cart.items.length === 0) {
+  if (requested.length === 0) {
     throw new AppError(400, "Cart is empty");
   }
 
+  // Read the products from the database. Prices from the browser are never used.
+  const products = await prisma.product.findMany({
+    where: { id: { in: requested.map((item) => item.productId) } },
+    include: { inventory: true, seller: true },
+  });
+  const lines = requested.map((item) => {
+    const product = products.find((p) => p.id === item.productId);
+    if (!product) throw new AppError(404, "Product not found");
+    return { productId: item.productId, quantity: item.quantity, product };
+  });
+
   // Group items by seller (server-side, never trust client-supplied grouping)
   const sellerItemsMap = new Map<string, { productId: string; quantity: number; product: any }[]>();
-  for (const item of cart.items) {
+  for (const item of lines) {
     const sellerId = item.product.sellerId;
     if (!sellerItemsMap.has(sellerId)) {
       sellerItemsMap.set(sellerId, []);
@@ -116,7 +131,12 @@ const createOrder = async (customerId: string, payload: IOrderPayload) => {
         customerId,
         orderNumber: generateOrderNumber(),
         paymentMethod: payload.paymentMethod as PaymentMethod,
-        shippingAddress: payload.shippingAddress,
+        shippingName: payload.shipping.name,
+        shippingPhone: payload.shipping.phone,
+        shippingDistrict: payload.shipping.district,
+        shippingUpazila: payload.shipping.upazila,
+        // one readable line, used by dashboards and payment gateways
+        shippingAddress: `${payload.shipping.address}, ${payload.shipping.upazila}, ${payload.shipping.district}`,
         status: OrderStatus.PENDING,
         paymentStatus: PaymentStatus.PENDING,
         subtotalBdt: "0",
@@ -148,13 +168,15 @@ const createOrder = async (customerId: string, payload: IOrderPayload) => {
 
         // Reserve stock
         // the update locks the row, so concurrent checkouts cannot oversell
-        const reserved = await tx.inventory.update({
-          where: { productId: item.productId },
-          data: { reservedQuantity: { increment: item.quantity } },
-        }).catch(() => {
-          // the database check constraint rejects overselling
-          throw new AppError(400, `Insufficient stock for ${item.product.name}`);
-        });
+        const reserved = await tx.inventory
+          .update({
+            where: { productId: item.productId },
+            data: { reservedQuantity: { increment: item.quantity } },
+          })
+          .catch(() => {
+            // the database check constraint rejects overselling
+            throw new AppError(400, `Insufficient stock for ${item.product.name}`);
+          });
         if (reserved.reservedQuantity > reserved.physicalQuantity) {
           throw new AppError(400, `Insufficient stock for ${item.product.name}`);
         }
@@ -172,7 +194,7 @@ const createOrder = async (customerId: string, payload: IOrderPayload) => {
         });
       }
 
-      const shippingFee = SHIPPING.FLAT_FEE;
+      const shippingFee = deliveryFeeFor(payload.shipping.district);
       shippingTotal += shippingFee;
       subtotal += sellerSubtotal;
 
@@ -216,8 +238,10 @@ const createOrder = async (customerId: string, payload: IOrderPayload) => {
       },
     });
 
-    // Clear cart
-    await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
+    // Buy now leaves the cart as it was
+    if (cart) {
+      await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
+    }
 
     return tx.order.findUnique({
       where: { id: order.id },
@@ -238,7 +262,11 @@ const cancelOrder = async (id: string, customerId: string) => {
 
   if (!order) throw new AppError(404, "Order not found");
   if (order.customerId !== customerId) throw new AppError(403, "Not authorized");
-  if (order.status !== "PENDING" || order.sellerOrders.some((s) => !["PENDING", "CONFIRMED"].includes(s.status))) throw new AppError(400, "Only pending orders can be cancelled");
+  if (
+    order.status !== "PENDING" ||
+    order.sellerOrders.some((s) => !["PENDING", "CONFIRMED"].includes(s.status))
+  )
+    throw new AppError(400, "Only pending orders can be cancelled");
 
   return prisma.$transaction(async (tx: Prisma.TransactionClient) => {
     for (const sellerOrder of order.sellerOrders) {
@@ -268,7 +296,14 @@ const cancelOrder = async (id: string, customerId: string) => {
     }
 
     if (order.paymentStatus === "PAID") {
-      await tx.auditLog.create({ data: { actorId: customerId, action: "PAYMENT_NEEDS_REFUND", entityType: "Order", entityId: id } });
+      await tx.auditLog.create({
+        data: {
+          actorId: customerId,
+          action: "PAYMENT_NEEDS_REFUND",
+          entityType: "Order",
+          entityId: id,
+        },
+      });
     }
 
     return tx.order.update({

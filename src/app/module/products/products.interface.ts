@@ -7,6 +7,7 @@ export interface IProductPayload {
   description: string;
   imageUrl?: string;
   imagePublicId?: string;
+  features?: string[] | undefined;
   sku: string;
   priceBdt: string;
   status?: string;
@@ -30,6 +31,7 @@ export interface IProductUpdatePayload {
   description?: string;
   imageUrl?: string;
   imagePublicId?: string;
+  features?: string[] | undefined;
   sku?: string;
   priceBdt?: string;
   status?: string;

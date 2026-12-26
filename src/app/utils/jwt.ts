@@ -1,11 +1,7 @@
 import jwt, { type JwtPayload, type SignOptions } from "jsonwebtoken";
 import config from "../config/index.js";
 
-const createToken = (
-  payload: JwtPayload,
-  secret: string,
-  expiresIn: string,
-) => {
+const createToken = (payload: JwtPayload, secret: string, expiresIn: string) => {
   return jwt.sign(payload, secret, { expiresIn } as SignOptions);
 };
 

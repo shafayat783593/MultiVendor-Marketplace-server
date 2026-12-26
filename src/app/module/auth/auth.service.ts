@@ -12,7 +12,9 @@ const COOKIE_OPTIONS = {
   secure: config.cookie_secure,
   sameSite: config.cookie_same_site as "lax" | "strict" | "none",
   // browsers reject Domain=localhost in production; only set a real domain
-  ...(config.cookie_domain && config.cookie_domain !== "localhost" ? { domain: config.cookie_domain } : {}),
+  ...(config.cookie_domain && config.cookie_domain !== "localhost"
+    ? { domain: config.cookie_domain }
+    : {}),
   path: "/",
 };
 
@@ -23,10 +25,7 @@ const issueTokenPair = (user: { id: string; fullName: string; email: string; rol
   return { accessToken, refreshToken };
 };
 
-const setAuthCookies = (
-  res: any,
-  tokens: { accessToken: string; refreshToken: string },
-) => {
+const setAuthCookies = (res: any, tokens: { accessToken: string; refreshToken: string }) => {
   const maxAgeAccess = 1000 * 60 * 15; // 15 minutes
   const maxAgeRefresh = 1000 * 60 * 60 * 24 * 7; // 7 days
 
@@ -72,7 +71,10 @@ const register = async (payload: IRegisterPayload) => {
 };
 
 const login = async (payload: ILoginPayload) => {
-  const user = await prisma.user.findUnique({ where: { email: payload.email }, omit: { passwordHash: false } });
+  const user = await prisma.user.findUnique({
+    where: { email: payload.email },
+    omit: { passwordHash: false },
+  });
   if (!user) {
     throw new AppError(401, "Invalid credentials");
   }
@@ -113,7 +115,8 @@ const refresh = async (token?: string) => {
   }
   const { userId } = verified.data as { userId: string };
   const user = await prisma.user.findUnique({ where: { id: userId } });
-  if (!user || user.status === "SUSPENDED") throw new AppError(401, "Session expired. Please log in again.");
+  if (!user || user.status === "SUSPENDED")
+    throw new AppError(401, "Session expired. Please log in again.");
   return {
     ...issueTokenPair(user),
     user: { id: user.id, email: user.email, fullName: user.fullName, role: user.role },

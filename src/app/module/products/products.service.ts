@@ -2,7 +2,11 @@ import { v2 as cloudinary } from "cloudinary";
 import { ProductStatus } from "@prisma/client";
 import { AppError } from "../../utils/AppError.js";
 import { prisma } from "../../lib/prisma.js";
-import type { IProductPayload, IProductQuery, IProductUpdatePayload } from "./products.interface.js";
+import type {
+  IProductPayload,
+  IProductQuery,
+  IProductUpdatePayload,
+} from "./products.interface.js";
 
 const listProducts = async (query: IProductQuery, userId?: string, userRole?: string) => {
   const page = parseInt(query.page || "1", 10);
@@ -59,11 +63,20 @@ const listProducts = async (query: IProductQuery, userId?: string, userRole?: st
 const getProductById = async (id: string) => {
   const product = await prisma.product.findFirst({
     where: { id, status: "ACTIVE", seller: { status: "APPROVED" } },
-    include: { category: true, inventory: true, seller: { select: { id: true, businessName: true } }, reviews: { select: { rating: true } } },
+    include: {
+      category: true,
+      inventory: true,
+      seller: { select: { id: true, businessName: true } },
+      reviews: { select: { rating: true } },
+    },
   });
   if (!product) throw new AppError(404, "Product not found");
   const { reviews, ...rest } = product;
-  return { ...rest, reviewCount: reviews.length, rating: reviews.length ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length : 0 };
+  return {
+    ...rest,
+    reviewCount: reviews.length,
+    rating: reviews.length ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length : 0,
+  };
 };
 
 const createProduct = async (sellerId: string, payload: IProductPayload) => {
@@ -83,6 +96,7 @@ const createProduct = async (sellerId: string, payload: IProductPayload) => {
       name: payload.name,
       slug: payload.slug,
       description: payload.description,
+      features: payload.features ?? [],
       sku: payload.sku,
       priceBdt: payload.priceBdt,
       compareAtPriceBdt: payload.compareAtPriceBdt || null,
@@ -91,7 +105,12 @@ const createProduct = async (sellerId: string, payload: IProductPayload) => {
   });
 };
 
-const updateProduct = async (id: string, sellerId: string, userRole: string, payload: IProductUpdatePayload) => {
+const updateProduct = async (
+  id: string,
+  sellerId: string,
+  userRole: string,
+  payload: IProductUpdatePayload,
+) => {
   const product = await prisma.product.findUnique({ where: { id } });
   if (!product) throw new AppError(404, "Product not found");
 
@@ -106,8 +125,10 @@ const updateProduct = async (id: string, sellerId: string, userRole: string, pay
   if (payload.slug !== undefined) updateData.slug = payload.slug;
   if (payload.description !== undefined) updateData.description = payload.description;
   if (payload.sku !== undefined) updateData.sku = payload.sku;
+  if (payload.features !== undefined) updateData.features = payload.features;
   if (payload.priceBdt !== undefined) updateData.priceBdt = payload.priceBdt;
-  if (payload.compareAtPriceBdt !== undefined) updateData.compareAtPriceBdt = payload.compareAtPriceBdt || null;
+  if (payload.compareAtPriceBdt !== undefined)
+    updateData.compareAtPriceBdt = payload.compareAtPriceBdt || null;
   if (payload.status !== undefined) updateData.status = payload.status;
 
   if (payload.imageUrl !== undefined) updateData.imageUrl = payload.imageUrl;
@@ -115,8 +136,16 @@ const updateProduct = async (id: string, sellerId: string, userRole: string, pay
 
   const updated = await prisma.product.update({ where: { id }, data: updateData });
   // remove the replaced file from Cloudinary; a failed delete never blocks the update
-  if (product.imagePublicId && payload.imagePublicId && payload.imagePublicId !== product.imagePublicId) {
-    cloudinary.config({ cloud_name: process.env.CLOUDINARY_CLOUD_NAME ?? "", api_key: process.env.CLOUDINARY_API_KEY ?? "", api_secret: process.env.CLOUDINARY_API_SECRET ?? "" });
+  if (
+    product.imagePublicId &&
+    payload.imagePublicId &&
+    payload.imagePublicId !== product.imagePublicId
+  ) {
+    cloudinary.config({
+      cloud_name: process.env.CLOUDINARY_CLOUD_NAME ?? "",
+      api_key: process.env.CLOUDINARY_API_KEY ?? "",
+      api_secret: process.env.CLOUDINARY_API_SECRET ?? "",
+    });
     await cloudinary.uploader.destroy(product.imagePublicId).catch(() => null);
   }
   return updated;

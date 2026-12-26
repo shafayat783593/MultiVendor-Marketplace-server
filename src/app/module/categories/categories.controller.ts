@@ -36,7 +36,10 @@ const createCategory = catchAsync(async (req: Request, res: Response) => {
 });
 
 const updateCategory = catchAsync(async (req: Request, res: Response) => {
-  const result = await CategoryService.updateCategory(req.params.id as string, req.body as ICategoryPayload);
+  const result = await CategoryService.updateCategory(
+    req.params.id as string,
+    req.body as ICategoryPayload,
+  );
   sendResponse(res, {
     success: true,
     statusCode: httpStatus.OK,

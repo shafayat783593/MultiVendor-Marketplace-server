@@ -7,6 +7,11 @@ import { OrderStatusHistoryValidation } from "./order-status-history.validation.
 
 const router = Router();
 
-router.get("/", auth(Role.ADMIN, Role.SUPER_ADMIN), validateRequest(OrderStatusHistoryValidation.orderStatusHistoryQueryZodSchema), OrderStatusHistoryController.listOrderStatusHistory);
+router.get(
+  "/",
+  auth(Role.ADMIN, Role.SUPER_ADMIN),
+  validateRequest(OrderStatusHistoryValidation.orderStatusHistoryQueryZodSchema),
+  OrderStatusHistoryController.listOrderStatusHistory,
+);
 
 export const OrderStatusHistoryRoutes = router;

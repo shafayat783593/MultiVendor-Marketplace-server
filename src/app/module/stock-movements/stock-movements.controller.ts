@@ -6,7 +6,9 @@ import httpStatus from "http-status";
 import type { IStockMovementPayload, IStockMovementQuery } from "./stock-movements.interface.js";
 
 const listStockMovements = catchAsync(async (req: Request, res: Response) => {
-  const result = await StockMovementService.listStockMovements(req.query as unknown as IStockMovementQuery);
+  const result = await StockMovementService.listStockMovements(
+    req.query as unknown as IStockMovementQuery,
+  );
   sendResponse(res, {
     success: true,
     statusCode: httpStatus.OK,

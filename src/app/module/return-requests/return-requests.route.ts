@@ -8,8 +8,24 @@ import { Role } from "@prisma/client";
 
 const router = Router();
 
-router.get("/", auth(), validateRequest(ReturnRequestValidation.returnRequestQueryZodSchema), ReturnRequestController.listReturnRequests);
-router.post("/", auth(Role.CUSTOMER), validateRequest(ReturnRequestValidation.returnRequestZodSchema), ReturnRequestController.createReturnRequest);
-router.patch("/:id/status", auth(Role.VENDOR), validateRequest(ReturnRequestValidation.returnRequestStatusZodSchema), owns("return"), ReturnRequestController.updateReturnRequestStatus);
+router.get(
+  "/",
+  auth(),
+  validateRequest(ReturnRequestValidation.returnRequestQueryZodSchema),
+  ReturnRequestController.listReturnRequests,
+);
+router.post(
+  "/",
+  auth(Role.CUSTOMER),
+  validateRequest(ReturnRequestValidation.returnRequestZodSchema),
+  ReturnRequestController.createReturnRequest,
+);
+router.patch(
+  "/:id/status",
+  auth(Role.VENDOR),
+  validateRequest(ReturnRequestValidation.returnRequestStatusZodSchema),
+  owns("return"),
+  ReturnRequestController.updateReturnRequestStatus,
+);
 
 export const ReturnRequestRoutes = router;

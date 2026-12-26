@@ -138,6 +138,8 @@ model SellerProfile {
   businessType     String?
   description      String?
   logoUrl          String?
+  /// Wide cover image on the public store page
+  bannerUrl        String?
   nidNumber        String?
   nidDocumentUrl   String?
   tradeLicenseDocUrl String?
@@ -222,6 +224,8 @@ model Product {
   sku         String
   priceBdt    Decimal       @db.Decimal(12, 2)
   compareAtPriceBdt Decimal? @db.Decimal(12, 2)
+  /// Short selling points shown on the product page, e.g. "Breathable knit upper"
+  features    String[]      @default([])
   status      ProductStatus @default(DRAFT)
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
@@ -315,6 +319,10 @@ model Order {
   paymentStatus   PaymentStatus @default(PENDING)
   status          OrderStatus   @default(PENDING)
   shippingAddress String
+  shippingName     String?
+  shippingPhone    String?
+  shippingDistrict String?
+  shippingUpazila  String?
   expiresAt       DateTime?
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
@@ -503,4 +511,11 @@ model ReviewSummary {
   productId String  @id
   content   String
   product   Product @relation(fields: [productId], references: [id])
+}
+
+/// Settings an admin can edit from the dashboard (for example the home page hero)
+model SiteSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
 }

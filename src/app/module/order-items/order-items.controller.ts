@@ -6,9 +6,7 @@ import httpStatus from "http-status";
 import type { IOrderItemQuery } from "./order-items.interface.js";
 
 const listOrderItems = catchAsync(async (req: Request, res: Response) => {
-  const result = await OrderItemService.listOrderItems(
-    req.query as unknown as IOrderItemQuery,
-  );
+  const result = await OrderItemService.listOrderItems(req.query as unknown as IOrderItemQuery);
   sendResponse(res, {
     success: true,
     statusCode: httpStatus.OK,

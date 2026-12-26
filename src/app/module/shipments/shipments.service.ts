@@ -1,7 +1,11 @@
 import { ShipmentStatus } from "@prisma/client";
 import { AppError } from "../../utils/AppError.js";
 import { prisma } from "../../lib/prisma.js";
-import type { IShipmentPayload, IShipmentStatusUpdate, IShipmentQuery } from "./shipments.interface.js";
+import type {
+  IShipmentPayload,
+  IShipmentStatusUpdate,
+  IShipmentQuery,
+} from "./shipments.interface.js";
 
 const listShipments = async (query: IShipmentQuery, userId: string, role: string) => {
   const page = parseInt(query.page || "1", 10);
@@ -34,7 +38,9 @@ const createShipment = async (payload: IShipmentPayload) => {
   const sellerOrder = await prisma.sellerOrder.findUnique({ where: { id: payload.sellerOrderId } });
   if (!sellerOrder) throw new AppError(404, "Seller order not found");
 
-  const existing = await prisma.shipment.findUnique({ where: { sellerOrderId: payload.sellerOrderId } });
+  const existing = await prisma.shipment.findUnique({
+    where: { sellerOrderId: payload.sellerOrderId },
+  });
   if (existing) throw new AppError(409, "Shipment already exists for this seller order");
 
   return prisma.shipment.create({

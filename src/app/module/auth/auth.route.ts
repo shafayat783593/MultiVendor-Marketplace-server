@@ -6,7 +6,11 @@ import { AuthValidation } from "./auth.validation.js";
 
 const router = Router();
 
-router.post("/register", validateRequest(AuthValidation.registerZodSchema), AuthController.register);
+router.post(
+  "/register",
+  validateRequest(AuthValidation.registerZodSchema),
+  AuthController.register,
+);
 router.post("/login", validateRequest(AuthValidation.loginZodSchema), AuthController.login);
 // no auth(): logout must clear cookies even when the access token has expired
 router.post("/logout", AuthController.logout);
