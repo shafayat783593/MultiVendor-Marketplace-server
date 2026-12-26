@@ -10,6 +10,8 @@ describe.skipIf(!api)("access control", () => {
     ["GET", "/orders"],
     ["GET", "/cart"],
     ["POST", "/payments"],
+    ["PUT", "/storefront/settings"],
+    ["PATCH", "/return-requests/x/status"],
   ])("rejects anonymous %s %s", async (method, path) => {
     expect((await fetch(api + path, { method })).status).toBe(401);
   });

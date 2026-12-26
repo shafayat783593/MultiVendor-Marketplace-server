@@ -99,13 +99,19 @@ const getAdminAnalytics = async (query: IAnalyticsQuery) => {
     prisma.sellerProfile.findMany({
       include: {
         sellerOrders: {
-          where: query.startDate || query.endDate ? where : undefined,
+          where: {
+            ...where,
+            status: { not: "CANCELLED" },
+            order: { status: { notIn: ["CANCELLED", "EXPIRED"] } },
+          },
         },
       },
     }),
   ]);
 
-  const totalSales = allOrders.reduce((sum, o) => {
+  // cancelled and expired orders never brought in money
+  const soldOrders = allOrders.filter((o) => o.status !== "CANCELLED" && o.status !== "EXPIRED");
+  const totalSales = soldOrders.reduce((sum, o) => {
     return sum + Number(o.totalBdt);
   }, 0);
 
@@ -133,7 +139,7 @@ const getAdminAnalytics = async (query: IAnalyticsQuery) => {
 
   // Monthly sales aggregation
   const monthlyMap = new Map<string, { total: number; count: number }>();
-  allOrders.forEach((o) => {
+  soldOrders.forEach((o) => {
     const month = o.createdAt.toISOString().substring(0, 7); // YYYY-MM
     const existing = monthlyMap.get(month) || { total: 0, count: 0 };
     existing.total += Number(o.totalBdt);
@@ -156,6 +162,7 @@ const getAdminAnalytics = async (query: IAnalyticsQuery) => {
     totalSalesBdt: String(totalSales.toFixed(2)),
     totalCustomers: uniqueCustomers,
     totalSellers: await prisma.sellerProfile.count(),
+    activeSellers: sellerStats.filter((s) => s.status === "APPROVED").length,
     totalProducts: await prisma.product.count(),
     orderStatusBreakdown,
     paymentStatusBreakdown,
