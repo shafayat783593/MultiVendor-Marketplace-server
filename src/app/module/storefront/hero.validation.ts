@@ -3,7 +3,6 @@ import { z } from "zod";
 /** A colour such as #EC8961 */
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Colours must look like #AABBCC");
 
-/** A https link, or a file that ships with the frontend (starts with "/") */
 const imageUrl = z
   .string()
   .max(1000)
