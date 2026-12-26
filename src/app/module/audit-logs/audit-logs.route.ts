@@ -7,7 +7,12 @@ import { Role } from "@prisma/client";
 
 const router = Router();
 
-router.get("/", auth(Role.ADMIN, Role.SUPER_ADMIN), validateRequest(AuditLogValidation.auditLogQueryZodSchema), AuditLogController.listAuditLogs);
+router.get(
+  "/",
+  auth(Role.ADMIN, Role.SUPER_ADMIN),
+  validateRequest(AuditLogValidation.auditLogQueryZodSchema),
+  AuditLogController.listAuditLogs,
+);
 router.post("/", auth(Role.ADMIN, Role.SUPER_ADMIN), AuditLogController.createAuditLog);
 
 export const AuditLogRoutes = router;

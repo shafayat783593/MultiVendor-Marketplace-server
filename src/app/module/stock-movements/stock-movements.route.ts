@@ -6,8 +6,18 @@ import { StockMovementValidation } from "./stock-movements.validation.js";
 
 const router = Router();
 
-router.get("/", auth(), validateRequest(StockMovementValidation.stockMovementQueryZodSchema), StockMovementController.listStockMovements);
-router.post("/", auth(), validateRequest(StockMovementValidation.stockMovementZodSchema), StockMovementController.createStockMovement);
+router.get(
+  "/",
+  auth(),
+  validateRequest(StockMovementValidation.stockMovementQueryZodSchema),
+  StockMovementController.listStockMovements,
+);
+router.post(
+  "/",
+  auth(),
+  validateRequest(StockMovementValidation.stockMovementZodSchema),
+  StockMovementController.createStockMovement,
+);
 router.get("/product/:productId", auth(), StockMovementController.getMovementsByProduct);
 
 export const StockMovementRoutes = router;

@@ -2,7 +2,11 @@ import { ReturnStatus } from "@prisma/client";
 import { AppError } from "../../utils/AppError.js";
 import { prisma } from "../../lib/prisma.js";
 import { RETURN_WINDOW_DAYS } from "../../config/constants.js";
-import type { IReturnRequestPayload, IReturnRequestStatusUpdate, IReturnRequestQuery } from "./return-requests.interface.js";
+import type {
+  IReturnRequestPayload,
+  IReturnRequestStatusUpdate,
+  IReturnRequestQuery,
+} from "./return-requests.interface.js";
 
 // Allowed status transitions for return requests
 const ALLOWED_TRANSITIONS: Record<ReturnStatus, ReturnStatus[]> = {
@@ -17,7 +21,11 @@ const isValidTransition = (from: ReturnStatus, to: ReturnStatus): boolean => {
   return ALLOWED_TRANSITIONS[from]?.includes(to) ?? false;
 };
 
-const listReturnRequests = async (query: IReturnRequestQuery, userId?: string, userRole?: string) => {
+const listReturnRequests = async (
+  query: IReturnRequestQuery,
+  userId?: string,
+  userRole?: string,
+) => {
   const page = parseInt(query.page || "1", 10);
   const limit = parseInt(query.limit || "20", 10);
   const skip = (page - 1) * limit;
@@ -117,10 +125,7 @@ const updateReturnRequestStatus = async (
 
   const newStatus = payload.status as ReturnStatus;
   if (!isValidTransition(request.status, newStatus)) {
-    throw new AppError(
-      400,
-      `Invalid status transition: ${request.status} -> ${newStatus}`,
-    );
+    throw new AppError(400, `Invalid status transition: ${request.status} -> ${newStatus}`);
   }
 
   const updateData: any = {

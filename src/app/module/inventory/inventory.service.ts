@@ -78,12 +78,7 @@ const updateInventory = async (
   });
 };
 
-const adjustStock = async (
-  id: string,
-  delta: number,
-  userId?: string,
-  userRole?: string,
-) => {
+const adjustStock = async (id: string, delta: number, userId?: string, userRole?: string) => {
   const inventory = await prisma.inventory.findUnique({
     where: { id },
     include: { product: { include: { seller: true } } },
@@ -103,7 +98,13 @@ const adjustStock = async (
   }
 
   await prisma.stockMovement.create({
-    data: { productId: inventory.productId, actorId: userId ?? null, type: delta > 0 ? "MANUAL_ADD" : "MANUAL_DEDUCT", quantityDelta: delta, reason: "Manual adjustment" },
+    data: {
+      productId: inventory.productId,
+      actorId: userId ?? null,
+      type: delta > 0 ? "MANUAL_ADD" : "MANUAL_DEDUCT",
+      quantityDelta: delta,
+      reason: "Manual adjustment",
+    },
   });
   return prisma.inventory.update({
     where: { id },

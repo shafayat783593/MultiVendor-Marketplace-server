@@ -110,27 +110,55 @@ const getPaymentByOrder = async (orderId: string, userId?: string, userRole?: st
 const expirePendingOnlinePayments = async () => {
   const cutoff = new Date(Date.now() - PAYMENT_EXPIRY.ONLINE_MINUTES * 60 * 1000);
   const orders = await prisma.order.findMany({
-    where: { paymentMethod: PaymentMethod.ONLINE_GATEWAY, status: OrderStatus.PENDING, paymentStatus: { not: PaymentStatus.PAID }, createdAt: { lt: cutoff } },
-    include: { sellerOrders: { where: { status: { not: "CANCELLED" } }, include: { items: true } } },
+    where: {
+      paymentMethod: PaymentMethod.ONLINE_GATEWAY,
+      status: OrderStatus.PENDING,
+      paymentStatus: { not: PaymentStatus.PAID },
+      createdAt: { lt: cutoff },
+    },
+    include: {
+      sellerOrders: { where: { status: { not: "CANCELLED" } }, include: { items: true } },
+    },
   });
 
   const expiredOrderIds: string[] = [];
   for (const order of orders) {
     await prisma.$transaction(async (tx) => {
       const claimed = await tx.order.updateMany({
-        where: { id: order.id, status: OrderStatus.PENDING, paymentStatus: { not: PaymentStatus.PAID } },
+        where: {
+          id: order.id,
+          status: OrderStatus.PENDING,
+          paymentStatus: { not: PaymentStatus.PAID },
+        },
         data: { status: OrderStatus.EXPIRED, paymentStatus: PaymentStatus.EXPIRED },
       });
       if (!claimed.count) return;
-      await tx.payment.updateMany({ where: { orderId: order.id, status: PaymentStatus.PENDING }, data: { status: PaymentStatus.EXPIRED, expiredAt: new Date() } });
+      await tx.payment.updateMany({
+        where: { orderId: order.id, status: PaymentStatus.PENDING },
+        data: { status: PaymentStatus.EXPIRED, expiredAt: new Date() },
+      });
       for (const sellerOrder of order.sellerOrders) {
         for (const item of sellerOrder.items) {
-          await tx.inventory.update({ where: { productId: item.productId }, data: { reservedQuantity: { decrement: item.quantity } } });
+          await tx.inventory.update({
+            where: { productId: item.productId },
+            data: { reservedQuantity: { decrement: item.quantity } },
+          });
           await tx.stockMovement.create({
-            data: { productId: item.productId, actorId: order.customerId, type: "ORDER_RELEASE", quantityDelta: item.quantity, reason: `Payment expired: order ${order.id}`, referenceType: "Order", referenceId: order.id },
+            data: {
+              productId: item.productId,
+              actorId: order.customerId,
+              type: "ORDER_RELEASE",
+              quantityDelta: item.quantity,
+              reason: `Payment expired: order ${order.id}`,
+              referenceType: "Order",
+              referenceId: order.id,
+            },
           });
         }
-        await tx.sellerOrder.update({ where: { id: sellerOrder.id }, data: { status: "CANCELLED" } });
+        await tx.sellerOrder.update({
+          where: { id: sellerOrder.id },
+          data: { status: "CANCELLED" },
+        });
       }
       expiredOrderIds.push(order.id);
     });

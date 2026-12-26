@@ -1,6 +1,10 @@
 import { AppError } from "../../utils/AppError.js";
 import { prisma } from "../../lib/prisma.js";
-import type { ISupplierPayload, ISupplierStatusUpdatePayload, ISupplierQuery } from "./suppliers.interface.js";
+import type {
+  ISupplierPayload,
+  ISupplierStatusUpdatePayload,
+  ISupplierQuery,
+} from "./suppliers.interface.js";
 
 const listSuppliers = async (query: ISupplierQuery, sellerId: string) => {
   const page = parseInt(query.page || "1", 10);
@@ -57,7 +61,11 @@ const updateSupplier = async (id: string, sellerId: string, payload: ISupplierPa
   return prisma.supplier.update({ where: { id }, data: payload });
 };
 
-const updateSupplierStatus = async (id: string, sellerId: string, payload: ISupplierStatusUpdatePayload) => {
+const updateSupplierStatus = async (
+  id: string,
+  sellerId: string,
+  payload: ISupplierStatusUpdatePayload,
+) => {
   const supplier = await prisma.supplier.findUnique({ where: { id } });
   if (!supplier) throw new AppError(404, "Supplier not found");
   if (supplier.sellerId !== sellerId) {

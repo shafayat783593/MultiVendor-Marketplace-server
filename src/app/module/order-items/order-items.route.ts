@@ -7,7 +7,12 @@ import { OrderItemValidation } from "./order-items.validation.js";
 
 const router = Router();
 
-router.get("/", auth(Role.ADMIN, Role.SUPER_ADMIN), validateRequest(OrderItemValidation.orderItemQueryZodSchema), OrderItemController.listOrderItems);
+router.get(
+  "/",
+  auth(Role.ADMIN, Role.SUPER_ADMIN),
+  validateRequest(OrderItemValidation.orderItemQueryZodSchema),
+  OrderItemController.listOrderItems,
+);
 router.get("/:id", auth(Role.ADMIN, Role.SUPER_ADMIN), OrderItemController.getOrderItemById);
 
 export const OrderItemRoutes = router;

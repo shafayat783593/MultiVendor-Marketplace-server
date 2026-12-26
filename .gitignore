@@ -40,3 +40,9 @@ temp/
 uploads/
 
 lancedb/
+
+tests
+
+prisma/seed
+
+prisma/seed.ts

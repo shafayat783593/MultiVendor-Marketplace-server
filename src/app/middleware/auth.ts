@@ -33,14 +33,20 @@ export const auth = (...requiredRoles: Role[]) => {
         : req.headers.authorization);
 
     if (!token) {
-      throw new AppError(httpStatus.UNAUTHORIZED, "You are not logged in. Please log in to access this resource.");
+      throw new AppError(
+        httpStatus.UNAUTHORIZED,
+        "You are not logged in. Please log in to access this resource.",
+      );
     }
 
     const verifiedToken = jwtUtils.verifyToken(token, config.jwt_access_secret);
 
     if (!verifiedToken.success) {
       if (verifiedToken.name === "TokenExpiredError") {
-        throw new AppError(httpStatus.UNAUTHORIZED, "Your session has expired. Please login again.");
+        throw new AppError(
+          httpStatus.UNAUTHORIZED,
+          "Your session has expired. Please login again.",
+        );
       }
       throw new AppError(httpStatus.UNAUTHORIZED, "Invalid token. Please login again.");
     }
@@ -58,13 +64,19 @@ export const auth = (...requiredRoles: Role[]) => {
     }
 
     if (user.status === "SUSPENDED") {
-      throw new AppError(httpStatus.FORBIDDEN, "Your account has been suspended. Please contact support.");
+      throw new AppError(
+        httpStatus.FORBIDDEN,
+        "Your account has been suspended. Please contact support.",
+      );
     }
 
     // role comes from the database, so approval/demotion applies without a re-login
     const { email, fullName: name, role } = user;
     if (requiredRoles.length && !requiredRoles.includes(role)) {
-      throw new AppError(httpStatus.FORBIDDEN, "Forbidden. You don't have permission to access this resource.");
+      throw new AppError(
+        httpStatus.FORBIDDEN,
+        "Forbidden. You don't have permission to access this resource.",
+      );
     }
 
     let sellerId: string | undefined;

@@ -12,7 +12,11 @@ export const sellerApplicationZodSchema = z.object({
   businessName: z.string().trim().min(2, "Business name is required").max(120),
   ownerName: z.string().trim().min(2, "Owner name is required").max(120),
   businessType: z.enum(["SOLE_PROPRIETORSHIP", "PARTNERSHIP", "LIMITED_COMPANY", "INDIVIDUAL"]),
-  description: z.string().trim().min(30, "Describe your business in at least 30 characters").max(1000),
+  description: z
+    .string()
+    .trim()
+    .min(30, "Describe your business in at least 30 characters")
+    .max(1000),
   phone: bdPhone,
   email: z.string().email("Invalid email"),
   address: z.string().trim().min(5, "Address is required").max(300),
@@ -23,28 +27,45 @@ export const sellerApplicationZodSchema = z.object({
   tradeLicenseNo: z.string().trim().min(3, "Trade license number is required").max(60),
   tradeLicenseDocUrl: doc.optional(),
   logoUrl: doc.optional(),
+  bannerUrl: doc.optional(),
   tinNumber: optionalText,
   website: z.string().url("Enter a full URL, e.g. https://example.com").optional(),
   productCategories: z.array(z.string().max(60)).min(1, "Pick at least one category").max(10),
   yearsInBusiness: z.coerce.number().int().min(0).max(100),
   bankName: optionalText,
   bankAccountName: optionalText,
-  bankAccountNumber: z.string().regex(/^\d{8,20}$/, "Account number must be 8-20 digits").optional(),
+  bankAccountNumber: z
+    .string()
+    .regex(/^\d{8,20}$/, "Account number must be 8-20 digits")
+    .optional(),
   bankBranch: optionalText,
   bkashNumber: bdPhone.optional(),
 });
 
 // after approval, identity and licence fields are locked
 export const sellerProfileZodSchema = sellerApplicationZodSchema
-  .omit({ ownerName: true, businessType: true, nidNumber: true, nidDocumentUrl: true, tradeLicenseNo: true, tradeLicenseDocUrl: true })
+  .omit({
+    ownerName: true,
+    businessType: true,
+    nidNumber: true,
+    nidDocumentUrl: true,
+    tradeLicenseNo: true,
+    tradeLicenseDocUrl: true,
+  })
   .partial();
 
 export const sellerStatusZodSchema = z
-  .object({ status: z.nativeEnum(SellerStatus), rejectionReason: z.string().trim().max(500).optional() })
-  .refine((v) => !["REJECTED", "SUSPENDED"].includes(v.status) || (v.rejectionReason?.length ?? 0) >= 5, {
-    message: "Give a reason (at least 5 characters)",
-    path: ["rejectionReason"],
-  });
+  .object({
+    status: z.nativeEnum(SellerStatus),
+    rejectionReason: z.string().trim().max(500).optional(),
+  })
+  .refine(
+    (v) => !["REJECTED", "SUSPENDED"].includes(v.status) || (v.rejectionReason?.length ?? 0) >= 5,
+    {
+      message: "Give a reason (at least 5 characters)",
+      path: ["rejectionReason"],
+    },
+  );
 
 export const sellerQueryZodSchema = z.object({
   page: z.string().optional(),

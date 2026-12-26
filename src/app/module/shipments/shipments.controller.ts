@@ -3,10 +3,18 @@ import { catchAsync } from "../../utils/catchAsync.js";
 import { ShipmentService } from "./shipments.service.js";
 import { sendResponse } from "../../utils/sendResponse.js";
 import httpStatus from "http-status";
-import type { IShipmentPayload, IShipmentStatusUpdate, IShipmentQuery } from "./shipments.interface.js";
+import type {
+  IShipmentPayload,
+  IShipmentStatusUpdate,
+  IShipmentQuery,
+} from "./shipments.interface.js";
 
 const listShipments = catchAsync(async (req: Request, res: Response) => {
-  const result = await ShipmentService.listShipments(req.query as unknown as IShipmentQuery, req.user!.userId, req.user!.role);
+  const result = await ShipmentService.listShipments(
+    req.query as unknown as IShipmentQuery,
+    req.user!.userId,
+    req.user!.role,
+  );
   sendResponse(res, {
     success: true,
     statusCode: httpStatus.OK,

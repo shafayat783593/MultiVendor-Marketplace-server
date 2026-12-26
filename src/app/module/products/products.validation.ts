@@ -2,7 +2,12 @@ import { z } from "zod";
 import { ProductStatus } from "@prisma/client";
 
 export const productZodSchema = z.object({
-  compareAtPriceBdt: z.string().refine((v) => v === "" || Number(v) >= 0, "Compare price must be a number").nullable().optional(),
+  compareAtPriceBdt: z
+    .string()
+    .refine((v) => v === "" || Number(v) >= 0, "Compare price must be a number")
+    .nullable()
+    .optional(),
+  features: z.array(z.string().trim().min(2).max(80)).max(8).optional(),
   categoryId: z.string().min(1, "Category ID is required"),
   supplierId: z.string().optional(),
   name: z.string().min(2, "Product name is required"),
@@ -11,7 +16,12 @@ export const productZodSchema = z.object({
   imageUrl: z.string().url().startsWith("https://res.cloudinary.com/").optional(),
   imagePublicId: z.string().optional(),
   sku: z.string().min(1, "SKU is required"),
-  priceBdt: z.string().refine((val) => !isNaN(parseFloat(val)) && parseFloat(val) >= 0, "Price must be a valid positive number"),
+  priceBdt: z
+    .string()
+    .refine(
+      (val) => !isNaN(parseFloat(val)) && parseFloat(val) >= 0,
+      "Price must be a valid positive number",
+    ),
   status: z.nativeEnum(ProductStatus).optional(),
 });
 
@@ -25,7 +35,12 @@ export const productQueryZodSchema = z.object({
 });
 
 export const productUpdateZodSchema = z.object({
-  compareAtPriceBdt: z.string().refine((v) => v === "" || Number(v) >= 0, "Compare price must be a number").nullable().optional(),
+  compareAtPriceBdt: z
+    .string()
+    .refine((v) => v === "" || Number(v) >= 0, "Compare price must be a number")
+    .nullable()
+    .optional(),
+  features: z.array(z.string().trim().min(2).max(80)).max(8).optional(),
   categoryId: z.string().optional(),
   supplierId: z.string().optional(),
   name: z.string().min(2).optional(),

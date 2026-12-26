@@ -55,7 +55,12 @@ const refresh = catchAsync(async (req: Request, res: Response) => {
     throw error;
   });
   AuthService.setAuthCookies(res, result);
-  sendResponse(res, { success: true, statusCode: httpStatus.OK, message: "Session refreshed", data: { user: result.user } });
+  sendResponse(res, {
+    success: true,
+    statusCode: httpStatus.OK,
+    message: "Session refreshed",
+    data: { user: result.user },
+  });
 });
 
 export const AuthController = {

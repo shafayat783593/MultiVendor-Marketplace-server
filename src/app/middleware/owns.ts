@@ -11,8 +11,14 @@ export const owns = (kind: "shipment" | "newShipment" | "return") =>
       kind === "newShipment"
         ? (await prisma.sellerOrder.findUnique({ where: { id: req.body.sellerOrderId } }))?.sellerId
         : kind === "shipment"
-          ? (await prisma.shipment.findUnique({ where: { id }, include: { sellerOrder: true } }))?.sellerOrder.sellerId
-          : (await prisma.returnRequest.findUnique({ where: { id }, include: { sellerOrder: true } }))?.sellerOrder.sellerId;
+          ? (await prisma.shipment.findUnique({ where: { id }, include: { sellerOrder: true } }))
+              ?.sellerOrder.sellerId
+          : (
+              await prisma.returnRequest.findUnique({
+                where: { id },
+                include: { sellerOrder: true },
+              })
+            )?.sellerOrder.sellerId;
     if (!owner || owner !== req.user?.sellerId) throw new AppError(403, "Not authorized");
     next();
   });

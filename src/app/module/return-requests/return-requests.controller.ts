@@ -3,7 +3,11 @@ import { catchAsync } from "../../utils/catchAsync.js";
 import { ReturnRequestService } from "./return-requests.service.js";
 import { sendResponse } from "../../utils/sendResponse.js";
 import httpStatus from "http-status";
-import type { IReturnRequestPayload, IReturnRequestStatusUpdate, IReturnRequestQuery } from "./return-requests.interface.js";
+import type {
+  IReturnRequestPayload,
+  IReturnRequestStatusUpdate,
+  IReturnRequestQuery,
+} from "./return-requests.interface.js";
 
 const listReturnRequests = catchAsync(async (req: Request, res: Response) => {
   const user = req.user;
