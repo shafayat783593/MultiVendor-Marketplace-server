@@ -6,6 +6,7 @@ import config from "../config/index.js";
 import { prisma } from "../lib/prisma.js";
 import { jwtUtils } from "../utils/jwt.js";
 import { Role } from "@prisma/client";
+import { isRevoked } from "../utils/tokenBlocklist.js";
 import type { JwtPayload } from "jsonwebtoken";
 
 export interface RequestUser {
@@ -44,15 +45,13 @@ export const auth = (...requiredRoles: Role[]) => {
       throw new AppError(httpStatus.UNAUTHORIZED, "Invalid token. Please login again.");
     }
 
-    const { email, name, userId, role } = verifiedToken.data as JwtPayload;
+    const { userId } = verifiedToken.data as JwtPayload;
 
-    if (requiredRoles.length && !requiredRoles.includes(role as Role)) {
-      throw new AppError(httpStatus.FORBIDDEN, "Forbidden. You don't have permission to access this resource.");
+    if (await isRevoked(token)) {
+      throw new AppError(httpStatus.UNAUTHORIZED, "You have been logged out. Please login again.");
     }
 
-    const user = await prisma.user.findUnique({
-      where: { id: userId as string, email, fullName: name as string, role },
-    });
+    const user = await prisma.user.findUnique({ where: { id: userId as string } });
 
     if (!user) {
       throw new AppError(httpStatus.UNAUTHORIZED, "User not found. Please log in again.");
@@ -60,6 +59,12 @@ export const auth = (...requiredRoles: Role[]) => {
 
     if (user.status === "SUSPENDED") {
       throw new AppError(httpStatus.FORBIDDEN, "Your account has been suspended. Please contact support.");
+    }
+
+    // role comes from the database, so approval/demotion applies without a re-login
+    const { email, fullName: name, role } = user;
+    if (requiredRoles.length && !requiredRoles.includes(role)) {
+      throw new AppError(httpStatus.FORBIDDEN, "Forbidden. You don't have permission to access this resource.");
     }
 
     let sellerId: string | undefined;
@@ -77,7 +82,7 @@ export const auth = (...requiredRoles: Role[]) => {
       email,
       name,
       userId,
-      role: role as Role,
+      role,
     };
 
     next();

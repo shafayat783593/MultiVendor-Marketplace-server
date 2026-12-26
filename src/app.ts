@@ -1,7 +1,7 @@
 import { UploadRoutes } from "./app/module/upload/upload.route.js";
 import { AiRoutes } from "./app/module/ai/ai.route.js";
 import { StorefrontRoutes } from "./app/module/storefront/storefront.route.js";
-import { GatewayRoutes } from "./app/module/payments/sslcommerz.js";
+import { GatewayRoutes } from "./app/module/payments/gateway.route.js";
 import { UserRoutes } from "./app/module/users/users.route.js";
 import cookieParser from "cookie-parser";
 import cors from "cors";

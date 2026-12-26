@@ -12,14 +12,6 @@ export interface ILoginPayload {
   password: string;
 }
 
-export interface ISellerApplyPayload {
-  businessName: string;
-  tradeLicenseNo?: string;
-  phone: string;
-  email: string;
-  address: string;
-}
-
 export interface IRequestUser {
   userId: string;
   name: string;

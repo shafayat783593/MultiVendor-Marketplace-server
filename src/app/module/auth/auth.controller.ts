@@ -3,7 +3,7 @@ import { catchAsync } from "../../utils/catchAsync.js";
 import { AuthService } from "./auth.service.js";
 import { sendResponse } from "../../utils/sendResponse.js";
 import httpStatus from "http-status";
-import type { IRegisterPayload, ILoginPayload, ISellerApplyPayload } from "./auth.interface.js";
+import type { IRegisterPayload, ILoginPayload } from "./auth.interface.js";
 
 const register = catchAsync(async (req: Request, res: Response) => {
   const result = await AuthService.register(req.body as IRegisterPayload);
@@ -27,17 +27,6 @@ const login = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
-const applySeller = catchAsync(async (req: Request, res: Response) => {
-  const user = req.user!;
-  const result = await AuthService.applySeller(user, req.body as ISellerApplyPayload);
-  sendResponse(res, {
-    success: true,
-    statusCode: httpStatus.CREATED,
-    message: "Seller application submitted",
-    data: result,
-  });
-});
-
 const getMe = catchAsync(async (req: Request, res: Response) => {
   const user = req.user!;
   const result = await AuthService.getMe(user);
@@ -49,8 +38,8 @@ const getMe = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
-const logout = catchAsync(async (_req: Request, res: Response) => {
-  await AuthService.logout();
+const logout = catchAsync(async (req: Request, res: Response) => {
+  await AuthService.logout(req.cookies?.accessToken, req.cookies?.refreshToken);
   AuthService.clearAuthCookies(res);
   sendResponse(res, {
     success: true,
@@ -60,10 +49,19 @@ const logout = catchAsync(async (_req: Request, res: Response) => {
   });
 });
 
+const refresh = catchAsync(async (req: Request, res: Response) => {
+  const result = await AuthService.refresh(req.cookies?.refreshToken).catch((error) => {
+    AuthService.clearAuthCookies(res);
+    throw error;
+  });
+  AuthService.setAuthCookies(res, result);
+  sendResponse(res, { success: true, statusCode: httpStatus.OK, message: "Session refreshed", data: { user: result.user } });
+});
+
 export const AuthController = {
   register,
   login,
-  applySeller,
+  refresh,
   getMe,
   logout,
 };

@@ -33,25 +33,37 @@ const listProducts = async (query: IProductQuery, userId?: string, userRole?: st
       where,
       skip,
       take: limit,
-      include: { category: true, supplier: true, inventory: true },
+      include: {
+        category: true,
+        inventory: true,
+        seller: { select: { id: true, businessName: true } },
+        reviews: { select: { rating: true } },
+        // supplier contacts are private to the seller and admins
+        ...(userRole ? { supplier: true } : {}),
+      },
       orderBy: { createdAt: "desc" },
     }),
     prisma.product.count({ where }),
   ]);
 
   return {
-    data: products,
+    data: products.map(({ reviews, ...p }) => ({
+      ...p,
+      reviewCount: reviews.length,
+      rating: reviews.length ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length : 0,
+    })),
     meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
   };
 };
 
 const getProductById = async (id: string) => {
-  const product = await prisma.product.findUnique({
-    where: { id },
-    include: { category: true, supplier: true, inventory: true },
+  const product = await prisma.product.findFirst({
+    where: { id, status: "ACTIVE", seller: { status: "APPROVED" } },
+    include: { category: true, inventory: true, seller: { select: { id: true, businessName: true } }, reviews: { select: { rating: true } } },
   });
   if (!product) throw new AppError(404, "Product not found");
-  return product;
+  const { reviews, ...rest } = product;
+  return { ...rest, reviewCount: reviews.length, rating: reviews.length ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length : 0 };
 };
 
 const createProduct = async (sellerId: string, payload: IProductPayload) => {
@@ -73,6 +85,7 @@ const createProduct = async (sellerId: string, payload: IProductPayload) => {
       description: payload.description,
       sku: payload.sku,
       priceBdt: payload.priceBdt,
+      compareAtPriceBdt: payload.compareAtPriceBdt || null,
       status: (payload.status as ProductStatus) || ProductStatus.DRAFT,
     },
   });
@@ -94,6 +107,7 @@ const updateProduct = async (id: string, sellerId: string, userRole: string, pay
   if (payload.description !== undefined) updateData.description = payload.description;
   if (payload.sku !== undefined) updateData.sku = payload.sku;
   if (payload.priceBdt !== undefined) updateData.priceBdt = payload.priceBdt;
+  if (payload.compareAtPriceBdt !== undefined) updateData.compareAtPriceBdt = payload.compareAtPriceBdt || null;
   if (payload.status !== undefined) updateData.status = payload.status;
 
   if (payload.imageUrl !== undefined) updateData.imageUrl = payload.imageUrl;
