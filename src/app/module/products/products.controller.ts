@@ -3,7 +3,11 @@ import { catchAsync } from "../../utils/catchAsync.js";
 import { ProductService } from "./products.service.js";
 import { sendResponse } from "../../utils/sendResponse.js";
 import httpStatus from "http-status";
-import type { IProductPayload, IProductQuery, IProductUpdatePayload } from "./products.interface.js";
+import type {
+  IProductPayload,
+  IProductQuery,
+  IProductUpdatePayload,
+} from "./products.interface.js";
 
 const listProducts = catchAsync(async (req: Request, res: Response) => {
   const user = req.user;

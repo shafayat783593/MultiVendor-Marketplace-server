@@ -3,7 +3,11 @@ import { catchAsync } from "../../utils/catchAsync.js";
 import { SellerService } from "./sellers.service.js";
 import { sendResponse } from "../../utils/sendResponse.js";
 import httpStatus from "http-status";
-import type { ISellerProfilePayload, ISellerStatusUpdatePayload, ISellerQuery } from "./sellers.interface.js";
+import type {
+  ISellerProfilePayload,
+  ISellerStatusUpdatePayload,
+  ISellerQuery,
+} from "./sellers.interface.js";
 
 const listSellers = catchAsync(async (req: Request, res: Response) => {
   const user = req.user!;
@@ -43,7 +47,10 @@ const getMyProfile = catchAsync(async (req: Request, res: Response) => {
 
 const updateMyProfile = catchAsync(async (req: Request, res: Response) => {
   const user = req.user!;
-  const result = await SellerService.updateMyProfile(user.userId, req.body as ISellerProfilePayload);
+  const result = await SellerService.updateMyProfile(
+    user.userId,
+    req.body as ISellerProfilePayload,
+  );
   sendResponse(res, {
     success: true,
     statusCode: httpStatus.OK,

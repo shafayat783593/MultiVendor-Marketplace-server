@@ -17,7 +17,8 @@ const post = async <T>(path: string, headers: Record<string, string>, body: obje
   return (await response.json()) as T;
 };
 
-export const bkashEnabled = () => Boolean(env().BKASH_BASE_URL && env().BKASH_APP_KEY && env().BKASH_APP_SECRET);
+export const bkashEnabled = () =>
+  Boolean(env().BKASH_BASE_URL && env().BKASH_APP_KEY && env().BKASH_APP_SECRET);
 
 const token = async () => {
   const redis = getRedisClient();
@@ -48,8 +49,15 @@ export interface BkashResult {
 export const bkash = {
   create: (amount: string, invoice: string, callbackURL: string) =>
     call<BkashResult>("/tokenized/checkout/create", {
-      mode: "0011", payerReference: invoice, callbackURL, amount, currency: "BDT", intent: "sale", merchantInvoiceNumber: invoice,
+      mode: "0011",
+      payerReference: invoice,
+      callbackURL,
+      amount,
+      currency: "BDT",
+      intent: "sale",
+      merchantInvoiceNumber: invoice,
     }),
   execute: (paymentID: string) => call<BkashResult>("/tokenized/checkout/execute", { paymentID }),
-  query: (paymentID: string) => call<BkashResult>("/tokenized/checkout/payment/status", { paymentID }),
+  query: (paymentID: string) =>
+    call<BkashResult>("/tokenized/checkout/payment/status", { paymentID }),
 };

@@ -1,7 +1,11 @@
 import { Role } from "@prisma/client";
 import { AppError } from "../../utils/AppError.js";
 import { prisma } from "../../lib/prisma.js";
-import type { ISellerProfilePayload, ISellerStatusUpdatePayload, ISellerQuery } from "./sellers.interface.js";
+import type {
+  ISellerProfilePayload,
+  ISellerStatusUpdatePayload,
+  ISellerQuery,
+} from "./sellers.interface.js";
 
 const listSellers = async (query: ISellerQuery, userId: string, userRole: string) => {
   const page = parseInt(query.page || "1", 10);
@@ -66,16 +70,30 @@ const updateMyProfile = async (userId: string, payload: ISellerProfilePayload) =
   });
 };
 
-const updateSellerStatus = async (id: string, payload: ISellerStatusUpdatePayload, adminId: string) => {
+const updateSellerStatus = async (
+  id: string,
+  payload: ISellerStatusUpdatePayload,
+  adminId: string,
+) => {
   const seller = await prisma.sellerProfile.findUnique({ where: { id } });
   if (!seller) throw new AppError(404, "Seller not found");
 
   return prisma.$transaction(async (tx) => {
     // an approved applicant becomes a vendor
     if (payload.status === "APPROVED") {
-      await tx.user.updateMany({ where: { id: seller.userId, role: "CUSTOMER" }, data: { role: "VENDOR" } });
+      await tx.user.updateMany({
+        where: { id: seller.userId, role: "CUSTOMER" },
+        data: { role: "VENDOR" },
+      });
     }
-    await tx.auditLog.create({ data: { actorId: adminId, action: `SELLER_${payload.status}`, entityType: "SellerProfile", entityId: id } });
+    await tx.auditLog.create({
+      data: {
+        actorId: adminId,
+        action: `SELLER_${payload.status}`,
+        entityType: "SellerProfile",
+        entityId: id,
+      },
+    });
     return tx.sellerProfile.update({
       where: { id },
       data: {

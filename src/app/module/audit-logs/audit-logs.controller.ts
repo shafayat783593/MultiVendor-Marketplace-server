@@ -6,9 +6,7 @@ import httpStatus from "http-status";
 import type { IAuditLogQuery } from "./audit-logs.interface.js";
 
 const listAuditLogs = catchAsync(async (req: Request, res: Response) => {
-  const result = await AuditLogService.listAuditLogs(
-    req.query as unknown as IAuditLogQuery,
-  );
+  const result = await AuditLogService.listAuditLogs(req.query as unknown as IAuditLogQuery);
   sendResponse(res, {
     success: true,
     statusCode: httpStatus.OK,
@@ -19,7 +17,13 @@ const listAuditLogs = catchAsync(async (req: Request, res: Response) => {
 
 const createAuditLog = catchAsync(async (req: Request, res: Response) => {
   const user = req.user;
-  const data: { actorId?: string; action: string; entityType: string; entityId: string; metadata?: unknown } = {
+  const data: {
+    actorId?: string;
+    action: string;
+    entityType: string;
+    entityId: string;
+    metadata?: unknown;
+  } = {
     action: req.body.action,
     entityType: req.body.entityType,
     entityId: req.body.entityId,

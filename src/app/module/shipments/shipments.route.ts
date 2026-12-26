@@ -8,8 +8,25 @@ import { Role } from "@prisma/client";
 
 const router = Router();
 
-router.get("/", auth(), validateRequest(ShipmentValidation.shipmentQueryZodSchema), ShipmentController.listShipments);
-router.post("/", auth(Role.VENDOR), validateRequest(ShipmentValidation.shipmentZodSchema), owns("newShipment"), ShipmentController.createShipment);
-router.patch("/:id/status", auth(Role.VENDOR), validateRequest(ShipmentValidation.shipmentStatusZodSchema), owns("shipment"), ShipmentController.updateShipmentStatus);
+router.get(
+  "/",
+  auth(),
+  validateRequest(ShipmentValidation.shipmentQueryZodSchema),
+  ShipmentController.listShipments,
+);
+router.post(
+  "/",
+  auth(Role.VENDOR),
+  validateRequest(ShipmentValidation.shipmentZodSchema),
+  owns("newShipment"),
+  ShipmentController.createShipment,
+);
+router.patch(
+  "/:id/status",
+  auth(Role.VENDOR),
+  validateRequest(ShipmentValidation.shipmentStatusZodSchema),
+  owns("shipment"),
+  ShipmentController.updateShipmentStatus,
+);
 
 export const ShipmentRoutes = router;

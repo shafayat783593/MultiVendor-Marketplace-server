@@ -4,9 +4,22 @@ export const CURRENCY = {
   DECIMAL_PLACES: 2,
 } as const;
 
+/**
+ * Delivery charge in BDT. It is charged once per seller, because every seller
+ * sends a separate parcel. Change the numbers or the city list here.
+ */
 export const SHIPPING = {
-  FLAT_FEE: 60, // BDT per seller order
+  CITY_DISTRICTS: ["Dhaka", "Chattogram"],
+  CITY_FEE: 60,
+  OUTSIDE_FEE: 120,
 } as const;
+
+export const deliveryFeeFor = (district: string): number => {
+  const isCity = SHIPPING.CITY_DISTRICTS.some(
+    (city) => city.toLowerCase() === district.trim().toLowerCase(),
+  );
+  return isCity ? SHIPPING.CITY_FEE : SHIPPING.OUTSIDE_FEE;
+};
 
 export const RETURN_WINDOW_DAYS = 7;
 

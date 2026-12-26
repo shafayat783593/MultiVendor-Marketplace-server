@@ -7,10 +7,32 @@ import { Role } from "@prisma/client";
 
 const router = Router();
 
-router.get("/", auth(Role.ADMIN, Role.SUPER_ADMIN), validateRequest(PaymentValidation.paymentQueryZodSchema), PaymentController.listPayments);
-router.post("/", auth(Role.ADMIN, Role.SUPER_ADMIN), validateRequest(PaymentValidation.paymentZodSchema), PaymentController.createPayment);
-router.patch("/:id/status", auth(Role.ADMIN, Role.SUPER_ADMIN), PaymentController.updatePaymentStatus);
-router.get("/order/:orderId", auth(Role.ADMIN, Role.SUPER_ADMIN), PaymentController.getPaymentByOrder);
-router.post("/expire-pending", auth(Role.ADMIN, Role.SUPER_ADMIN), PaymentController.expirePendingOnlinePayments);
+router.get(
+  "/",
+  auth(Role.ADMIN, Role.SUPER_ADMIN),
+  validateRequest(PaymentValidation.paymentQueryZodSchema),
+  PaymentController.listPayments,
+);
+router.post(
+  "/",
+  auth(Role.ADMIN, Role.SUPER_ADMIN),
+  validateRequest(PaymentValidation.paymentZodSchema),
+  PaymentController.createPayment,
+);
+router.patch(
+  "/:id/status",
+  auth(Role.ADMIN, Role.SUPER_ADMIN),
+  PaymentController.updatePaymentStatus,
+);
+router.get(
+  "/order/:orderId",
+  auth(Role.ADMIN, Role.SUPER_ADMIN),
+  PaymentController.getPaymentByOrder,
+);
+router.post(
+  "/expire-pending",
+  auth(Role.ADMIN, Role.SUPER_ADMIN),
+  PaymentController.expirePendingOnlinePayments,
+);
 
 export const PaymentRoutes = router;
