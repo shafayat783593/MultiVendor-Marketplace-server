@@ -14,19 +14,25 @@ const main = async () => {
     await getRedisClient().connect();
     console.log("Redis connected successfully.");
 
-    setInterval(
-      () => void PaymentService.expirePendingOnlinePayments().catch(console.error),
-      60_000,
-    );
+    if (process.env.NODE_ENV !== "production") {
+      setInterval(
+        () => void PaymentService.expirePendingOnlinePayments().catch(console.error),
+        60_000,
+      );
 
-    app.listen(PORT, () => {
-      console.log(`Server is running on port ${PORT}`);
-    });
+      app.listen(PORT, () => {
+        console.log(`Server is running on port ${PORT}`);
+      });
+    }
   } catch (error) {
     console.error("Error starting the server:", error);
     await prisma.$disconnect();
-    process.exit(1);
+    if (process.env.NODE_ENV !== "production") {
+      process.exit(1);
+    }
   }
 };
 
 main();
+
+export default app;
