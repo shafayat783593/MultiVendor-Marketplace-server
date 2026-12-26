@@ -4,13 +4,15 @@ import { jwtUtils } from "../../utils/jwt.js";
 import { AppError } from "../../utils/AppError.js";
 import { prisma } from "../../lib/prisma.js";
 import config from "../../config/index.js";
-import type { IRegisterPayload, ILoginPayload, ISellerApplyPayload, IRequestUser } from "./auth.interface.js";
+import { revokeToken, isRevoked } from "../../utils/tokenBlocklist.js";
+import type { IRegisterPayload, ILoginPayload, IRequestUser } from "./auth.interface.js";
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
   secure: config.cookie_secure,
   sameSite: config.cookie_same_site as "lax" | "strict" | "none",
-  domain: config.cookie_domain,
+  // browsers reject Domain=localhost in production; only set a real domain
+  ...(config.cookie_domain && config.cookie_domain !== "localhost" ? { domain: config.cookie_domain } : {}),
   path: "/",
 };
 
@@ -70,7 +72,7 @@ const register = async (payload: IRegisterPayload) => {
 };
 
 const login = async (payload: ILoginPayload) => {
-  const user = await prisma.user.findUnique({ where: { email: payload.email } });
+  const user = await prisma.user.findUnique({ where: { email: payload.email }, omit: { passwordHash: false } });
   if (!user) {
     throw new AppError(401, "Invalid credentials");
   }
@@ -80,6 +82,8 @@ const login = async (payload: ILoginPayload) => {
     throw new AppError(401, "Invalid credentials");
   }
 
+  if (user.status === "SUSPENDED") throw new AppError(403, "Your account has been suspended");
+
   const tokens = issueTokenPair(user);
   return {
     ...tokens,
@@ -87,32 +91,10 @@ const login = async (payload: ILoginPayload) => {
   };
 };
 
-const applySeller = async (user: IRequestUser, payload: ISellerApplyPayload) => {
-  const existingProfile = await prisma.sellerProfile.findUnique({ where: { userId: user.userId } });
-  if (existingProfile) {
-    throw new AppError(409, "Seller profile already exists");
-  }
-
-  const seller = await prisma.sellerProfile.create({
-    data: {
-      userId: user.userId,
-      businessName: payload.businessName,
-      tradeLicenseNo: payload.tradeLicenseNo || null,
-      phone: payload.phone,
-      email: payload.email,
-      address: payload.address,
-      status: "PENDING",
-    },
-  });
-
-  return seller;
-};
-
 const getMe = async (user: IRequestUser) => {
   const found = await prisma.user.findUnique({
     where: { id: user.userId },
     include: { sellerProfile: true },
-    omit: { passwordHash: true },
   });
   if (!found) {
     throw new AppError(404, "User not found");
@@ -120,16 +102,28 @@ const getMe = async (user: IRequestUser) => {
   return found;
 };
 
-const logout = async () => {
-  // Stateless JWT logout: client clears cookies. Server-side token revocation
-  // can be added later via a Redis blocklist if needed.
-  return { success: true };
+const logout = async (accessToken?: string, refreshToken?: string) => {
+  await Promise.all([revokeToken(accessToken), revokeToken(refreshToken)]);
+};
+
+const refresh = async (token?: string) => {
+  const verified = token ? jwtUtils.verifyToken(token, config.jwt_refresh_secret) : null;
+  if (!token || !verified?.success || (await isRevoked(token))) {
+    throw new AppError(401, "Session expired. Please log in again.");
+  }
+  const { userId } = verified.data as { userId: string };
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user || user.status === "SUSPENDED") throw new AppError(401, "Session expired. Please log in again.");
+  return {
+    ...issueTokenPair(user),
+    user: { id: user.id, email: user.email, fullName: user.fullName, role: user.role },
+  };
 };
 
 export const AuthService = {
   register,
   login,
-  applySeller,
+  refresh,
   getMe,
   logout,
   setAuthCookies,

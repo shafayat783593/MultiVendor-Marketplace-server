@@ -70,15 +70,22 @@ const updateSellerStatus = async (id: string, payload: ISellerStatusUpdatePayloa
   const seller = await prisma.sellerProfile.findUnique({ where: { id } });
   if (!seller) throw new AppError(404, "Seller not found");
 
-  return prisma.sellerProfile.update({
-    where: { id },
-    data: {
-      status: payload.status,
-      reviewedById: adminId,
-      reviewedAt: new Date(),
-      rejectionReason: payload.rejectionReason || null,
-    },
-    include: { user: true },
+  return prisma.$transaction(async (tx) => {
+    // an approved applicant becomes a vendor
+    if (payload.status === "APPROVED") {
+      await tx.user.updateMany({ where: { id: seller.userId, role: "CUSTOMER" }, data: { role: "VENDOR" } });
+    }
+    await tx.auditLog.create({ data: { actorId: adminId, action: `SELLER_${payload.status}`, entityType: "SellerProfile", entityId: id } });
+    return tx.sellerProfile.update({
+      where: { id },
+      data: {
+        status: payload.status,
+        reviewedById: adminId,
+        reviewedAt: new Date(),
+        rejectionReason: payload.rejectionReason || null,
+      },
+      include: { user: true },
+    });
   });
 };
 

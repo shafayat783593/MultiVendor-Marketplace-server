@@ -1,4 +1,5 @@
 export interface IProductPayload {
+  compareAtPriceBdt?: string | null | undefined;
   categoryId: string;
   supplierId?: string;
   name: string;
@@ -21,6 +22,7 @@ export interface IProductQuery {
 }
 
 export interface IProductUpdatePayload {
+  compareAtPriceBdt?: string | null | undefined;
   categoryId?: string;
   supplierId?: string;
   name?: string;

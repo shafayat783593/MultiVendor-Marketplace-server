@@ -267,6 +267,10 @@ const cancelOrder = async (id: string, customerId: string) => {
       });
     }
 
+    if (order.paymentStatus === "PAID") {
+      await tx.auditLog.create({ data: { actorId: customerId, action: "PAYMENT_NEEDS_REFUND", entityType: "Order", entityId: id } });
+    }
+
     return tx.order.update({
       where: { id },
       data: { status: OrderStatus.CANCELLED },

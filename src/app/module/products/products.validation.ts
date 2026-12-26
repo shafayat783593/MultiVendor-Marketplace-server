@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ProductStatus } from "@prisma/client";
 
 export const productZodSchema = z.object({
+  compareAtPriceBdt: z.string().refine((v) => v === "" || Number(v) >= 0, "Compare price must be a number").nullable().optional(),
   categoryId: z.string().min(1, "Category ID is required"),
   supplierId: z.string().optional(),
   name: z.string().min(2, "Product name is required"),
@@ -24,6 +25,7 @@ export const productQueryZodSchema = z.object({
 });
 
 export const productUpdateZodSchema = z.object({
+  compareAtPriceBdt: z.string().refine((v) => v === "" || Number(v) >= 0, "Compare price must be a number").nullable().optional(),
   categoryId: z.string().optional(),
   supplierId: z.string().optional(),
   name: z.string().min(2).optional(),
