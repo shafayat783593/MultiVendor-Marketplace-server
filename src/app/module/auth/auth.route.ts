@@ -12,7 +12,6 @@ router.post(
   AuthController.register,
 );
 router.post("/login", validateRequest(AuthValidation.loginZodSchema), AuthController.login);
-// no auth(): logout must clear cookies even when the access token has expired
 router.post("/logout", AuthController.logout);
 router.post("/refresh-token", AuthController.refresh);
 router.get("/me", auth(), AuthController.getMe);

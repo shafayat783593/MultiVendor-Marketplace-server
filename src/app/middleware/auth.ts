@@ -70,7 +70,6 @@ export const auth = (...requiredRoles: Role[]) => {
       );
     }
 
-    // role comes from the database, so approval/demotion applies without a re-login
     const { email, fullName: name, role } = user;
     if (requiredRoles.length && !requiredRoles.includes(role)) {
       throw new AppError(
