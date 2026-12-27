@@ -62,8 +62,13 @@ const updateCategory = async (id: string, payload: ICategoryPayload) => {
 };
 
 const deleteCategory = async (id: string) => {
-  const category = await prisma.category.findUnique({ where: { id } });
+  const category = await prisma.category.findUnique({
+    where: { id },
+    include: { _count: { select: { products: true, children: true } } },
+  });
   if (!category) throw new AppError(404, "Category not found");
+  if (category._count.products || category._count.children)
+    throw new AppError(409, "This category is in use. Hide it, or move its products first.");
 
   return prisma.category.delete({ where: { id } });
 };
