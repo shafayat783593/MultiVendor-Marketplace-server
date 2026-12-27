@@ -428,7 +428,7 @@ Create return request. Requires `Role.CUSTOMER`.
 - One return request per order item
 
 ### PATCH /return-requests/:id/status
-Update return status. Requires `Role.VENDOR`.
+Update return status. Requires `Role.VENDOR` (own returns only), `Role.ADMIN` or `Role.SUPER_ADMIN`.
 
 **Allowed transitions:**
 - REQUESTED → APPROVED / REJECTED
@@ -512,6 +512,22 @@ Seller sales summary. Requires `Role.VENDOR`.
 
 ### GET /analytics/admin
 Admin platform summary. Requires `Role.ADMIN` or `Role.SUPER_ADMIN`.
+Sales figures leave out cancelled and expired orders. `activeSellers` counts approved sellers.
+
+---
+
+## Site Settings
+
+### GET /storefront/settings
+Public contact details, or `null` until an admin saves them.
+
+### PUT /storefront/settings
+Requires `Role.ADMIN` or `Role.SUPER_ADMIN`. An empty value hides that detail.
+
+**Request:**
+```json
+{ "supportEmail": "help@shop.com", "supportPhone": "01712345678", "address": "Dhaka" }
+```
 
 ---
 

@@ -4,6 +4,7 @@ import { deliveryFeeFor } from "../../config/constants.js";
 import { auth } from "../../middleware/auth.js";
 import { validateRequest } from "../../middleware/validateRequest.js";
 import { heroZodSchema } from "./hero.validation.js";
+import { siteSettingsZodSchema } from "./settings.validation.js";
 import { prisma } from "../../lib/prisma.js";
 import { AppError } from "../../utils/AppError.js";
 import { catchAsync } from "../../utils/catchAsync.js";
@@ -108,6 +109,30 @@ router.put(
     await prisma.siteSetting.upsert({
       where: { key: "hero" },
       create: { key: "hero", value },
+      update: { value },
+    });
+    res.json({ success: true, data: value });
+  }),
+);
+
+/** Public contact details. Returns null until an admin saves them. */
+router.get(
+  "/settings",
+  catchAsync(async (_req, res) => {
+    const setting = await prisma.siteSetting.findUnique({ where: { key: "site" } });
+    res.json({ success: true, data: setting?.value ?? null });
+  }),
+);
+
+router.put(
+  "/settings",
+  auth(Role.ADMIN, Role.SUPER_ADMIN),
+  validateRequest(siteSettingsZodSchema),
+  catchAsync(async (req, res) => {
+    const value = siteSettingsZodSchema.parse(req.body);
+    await prisma.siteSetting.upsert({
+      where: { key: "site" },
+      create: { key: "site", value },
       update: { value },
     });
     res.json({ success: true, data: value });

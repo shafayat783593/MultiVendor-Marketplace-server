@@ -22,7 +22,7 @@ router.post(
 );
 router.patch(
   "/:id/status",
-  auth(Role.VENDOR),
+  auth(Role.VENDOR, Role.ADMIN, Role.SUPER_ADMIN),
   validateRequest(ReturnRequestValidation.returnRequestStatusZodSchema),
   owns("return"),
   ReturnRequestController.updateReturnRequestStatus,

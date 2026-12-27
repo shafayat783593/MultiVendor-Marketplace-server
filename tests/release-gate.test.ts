@@ -136,8 +136,12 @@ describe.skipIf(!api)("release gate", () => {
       quantity: 1,
       reason: "Damaged box",
     });
-    for (const status of ["APPROVED", "RECEIVED", "COMPLETED"])
-      await ok(a!.cookie, "PATCH", `/return-requests/${ret.id}/status`, {
+    const path = `/return-requests/${ret.id}/status`;
+    expect((await call(b!.cookie, "PATCH", path, { status: "APPROVED" })).status).toBe(403);
+    expect((await call(buyer, "PATCH", path, { status: "APPROVED" })).status).toBe(403);
+    await ok(admin, "PATCH", path, { status: "APPROVED" });
+    for (const status of ["RECEIVED", "COMPLETED"])
+      await ok(a!.cookie, "PATCH", path, {
         status,
         isResellable: true,
       });
@@ -145,6 +149,24 @@ describe.skipIf(!api)("release gate", () => {
     expect(after.physicalQuantity - after.reservedQuantity).toBe(1);
 
     await ok(a!.cookie, "GET", "/analytics/seller");
-    await ok(admin, "GET", "/analytics/admin");
+    const before = await ok(admin, "GET", "/analytics/admin");
+    expect(before.activeSellers).toBeGreaterThanOrEqual(2);
+    expect((await call(admin, "DELETE", `/categories/${category.id}`)).status).toBe(409);
+
+    // a cancelled order stays in the order count but leaves the revenue
+    await prisma.order.update({ where: { id: order.id }, data: { status: "CANCELLED" } });
+    const cancelled = await ok(admin, "GET", "/analytics/admin");
+    expect(cancelled.totalOrders).toBe(before.totalOrders);
+    expect(Number(before.totalSalesBdt) - Number(cancelled.totalSalesBdt)).toBeCloseTo(
+      Number(order.totalBdt),
+    );
+
+    const site = { supportEmail: "help@test.com", supportPhone: "01712345678", address: "" };
+    expect((await call(buyer, "PUT", "/storefront/settings", site)).status).toBe(403);
+    expect(
+      (await call(admin, "PUT", "/storefront/settings", { ...site, supportEmail: "x" })).status,
+    ).toBe(400);
+    await ok(admin, "PUT", "/storefront/settings", site);
+    expect(await ok("", "GET", "/storefront/settings")).toEqual(site);
   }, 60_000);
 });
